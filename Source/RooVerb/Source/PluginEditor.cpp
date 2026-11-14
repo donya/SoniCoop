@@ -6,17 +6,35 @@ namespace
     const juce::Colour backgroundColour(0xff000000);
     const juce::Colour gridColour(0xff363d4a);
     const juce::Colour textColour(0xffe8ebf2);
-    const juce::Colour spaceColour(0xff55d68b);
-    const juce::Colour decayColour(0xfff778a1);
-    const juce::Colour dampingColour(0xffffc247);
-    const juce::Colour mixColour(0xfff778a1);
+    const juce::Colour spaceColour(0xffffc247);
+    const juce::Colour decayColour(0xffff6a1a);
+    const juce::Colour dampingColour(0xffff9138);
     const juce::Colour masterColour(0xff55c8e8);
+    constexpr int presetButtonWidth = 96;
+    constexpr int presetButtonGap = 8;
+    constexpr int presetButtonHeight = 26;
+
+    class CompactButtonLookAndFeel final : public juce::LookAndFeel_V4
+    {
+    public:
+        juce::Font getTextButtonFont(juce::TextButton&, int) override
+        {
+            return juce::Font(juce::FontOptions(12.0f, juce::Font::bold));
+        }
+    };
+
+    CompactButtonLookAndFeel compactButtonLookAndFeel;
 }
 
 RooVerbAudioProcessorEditor::RooVerbAudioProcessorEditor(
     RooVerbAudioProcessor& processor)
-    : AudioProcessorEditor(&processor), audioProcessor(processor)
+    : AudioProcessorEditor(&processor), audioProcessor(processor),
+      rooVerbImage(juce::ImageCache::getFromMemory(
+          BinaryData::rooverb_jpg, BinaryData::rooverb_jpgSize))
 {
+    if (rooVerbImage.isNull())
+        juce::Logger::writeToLog("RooVerb: failed to load artwork.");
+
     const auto knobSvg = juce::String::fromUTF8(
         reinterpret_cast<const char*>(BinaryData::knob_slider_fixed_narrow_svg),
         BinaryData::knob_slider_fixed_narrow_svgSize);
@@ -63,6 +81,7 @@ RooVerbAudioProcessorEditor::RooVerbAudioProcessorEditor(
     const auto buttonTextColour = textColour;
     for (auto* button : { &loadPresetButton, &savePresetButton, &randomizeButton })
     {
+        button->setLookAndFeel(&compactButtonLookAndFeel);
         button->setColour(juce::TextButton::textColourOffId, buttonTextColour);
         addAndMakeVisible(*button);
     }
@@ -131,7 +150,7 @@ RooVerbAudioProcessorEditor::RooVerbAudioProcessorEditor(
     };
     randomizeButton.onClick = [this] { audioProcessor.randomizeParameters(); };
 
-    setSize(800, 556);
+    setSize(675, 550);
 }
 
 void RooVerbAudioProcessorEditor::configureControl(
@@ -165,12 +184,29 @@ void RooVerbAudioProcessorEditor::paint(juce::Graphics& graphics)
 {
     graphics.fillAll(backgroundColour);
     graphics.setColour(textColour);
-    graphics.setFont(juce::FontOptions(24.0f, juce::Font::bold));
-    graphics.drawText("ROOVERB", 28, 14, 300, 32, juce::Justification::centredLeft);
-    graphics.setColour(mixColour);
-    graphics.setFont(juce::FontOptions(9.0f, juce::Font::bold));
-    graphics.drawText("EIGHT-LINE FEEDBACK DELAY NETWORK", 30, 44, 360, 16,
-                      juce::Justification::centredLeft);
+    const juce::Font titleFont(juce::FontOptions(24.0f, juce::Font::bold));
+    graphics.setFont(titleFont);
+    const juce::String title("ROOVERB");
+    graphics.drawSingleLineText(title, 28, 42);
+
+    const auto buttonStartX = getWidth() - 24 - 3 * presetButtonWidth
+        - 2 * presetButtonGap;
+    juce::GlyphArrangement titleGlyphs;
+    titleGlyphs.addLineOfText(titleFont, title, 0.0f, 0.0f);
+    const auto titleWidth = titleGlyphs
+        .getBoundingBox(0, titleGlyphs.getNumGlyphs(), true).getWidth();
+    const auto subtitleX = juce::roundToInt(
+        28.0f + titleWidth + 8.0f);
+    graphics.setColour(decayColour);
+    const juce::Font subtitleFont(juce::FontOptions(12.0f, juce::Font::bold));
+    graphics.setFont(subtitleFont);
+    {
+        juce::Graphics::ScopedSaveState savedState(graphics);
+        graphics.reduceClipRegion(subtitleX, 0,
+                                  buttonStartX - subtitleX - 8, 68);
+        graphics.drawSingleLineText("EIGHT-LINE FDN REVERB",
+                                    subtitleX, 42);
+    }
     graphics.setColour(gridColour);
     graphics.drawLine(24.0f, 68.0f, static_cast<float>(getWidth() - 24), 68.0f, 1.0f);
 
@@ -196,6 +232,15 @@ void RooVerbAudioProcessorEditor::paint(juce::Graphics& graphics)
                           juce::Justification::centredLeft);
     };
 
+    const auto masterBounds = juce::Rectangle<float>(24.0f, 82.0f, 380.0f, 138.0f);
+    drawGroupBox(masterBounds, masterColour, "MIX & MASTER");
+    const auto imageBounds = juce::Rectangle<int>(
+        418, 84, getWidth() - 442, 134);
+    if (rooVerbImage.isValid())
+        graphics.drawImageWithin(rooVerbImage, imageBounds.getX(), imageBounds.getY(),
+                                 imageBounds.getWidth(), imageBounds.getHeight(),
+                                 juce::RectanglePlacement::centred);
+
     const auto columnBounds = [this](int top, int columnCount,
                                      int firstColumn, int groupColumnCount,
                                      int rowHeight)
@@ -209,36 +254,40 @@ void RooVerbAudioProcessorEditor::paint(juce::Graphics& graphics)
             static_cast<float>(right - left - 4), static_cast<float>(rowHeight));
     };
 
-    drawGroupBox(columnBounds(82, 5, 0, 5, 138), spaceColour, "SPACE");
-    drawGroupBox(columnBounds(236, 5, 0, 3, 138), dampingColour, "FILTERS");
-    drawGroupBox(columnBounds(236, 5, 3, 2, 138), decayColour, "BAND DECAY");
-    drawGroupBox(columnBounds(390, 5, 0, 2, 138), masterColour, "MIX & MASTER");
+    drawGroupBox(columnBounds(242, 5, 0, 5, 138), spaceColour, "SPACE");
+    drawGroupBox(columnBounds(396, 5, 0, 3, 138), dampingColour, "FILTERS");
+    drawGroupBox(columnBounds(396, 5, 3, 2, 138), decayColour, "BAND DECAY");
 }
 
 void RooVerbAudioProcessorEditor::resized()
 {
     const auto width = getWidth();
-    constexpr int buttonWidth = 96;
-    constexpr int buttonGap = 8;
-    const auto buttonStartX = width - 24 - 3 * buttonWidth - 2 * buttonGap;
-    loadPresetButton.setBounds(buttonStartX, 22, buttonWidth, 26);
-    savePresetButton.setBounds(buttonStartX + buttonWidth + buttonGap,
-                               22, buttonWidth, 26);
-    randomizeButton.setBounds(buttonStartX + 2 * (buttonWidth + buttonGap),
-                              22, buttonWidth, 26);
+    const auto buttonStartX = width - 24 - 3 * presetButtonWidth
+        - 2 * presetButtonGap;
+    constexpr int titleSectionBottom = 68;
+    const auto buttonY = (titleSectionBottom - presetButtonHeight) / 2;
+    loadPresetButton.setBounds(buttonStartX, buttonY,
+                               presetButtonWidth, presetButtonHeight);
+    savePresetButton.setBounds(buttonStartX + presetButtonWidth + presetButtonGap,
+                               buttonY, presetButtonWidth, presetButtonHeight);
+    randomizeButton.setBounds(
+        buttonStartX + 2 * (presetButtonWidth + presetButtonGap), buttonY,
+        presetButtonWidth, presetButtonHeight);
 
     constexpr int labelWidth = 110;
     constexpr int controlSize = 84;
     constexpr int rowControlOffset = 38;
     const auto placeControls = [this, width, labelWidth, rowControlOffset](
                                    const size_t* controlIndices, int controlCount,
-                                   int rowTop, int sliderSize)
+                                   int rowTop, int sliderSize,
+                                   int firstColumn = 0, int totalColumns = 5)
     {
         const auto availableWidth = width - 48;
         for (int column = 0; column < controlCount; ++column)
         {
-            const auto left = 24 + column * availableWidth / 5;
-            const auto right = 24 + (column + 1) * availableWidth / 5;
+            const auto gridColumn = firstColumn + column;
+            const auto left = 24 + gridColumn * availableWidth / totalColumns;
+            const auto right = 24 + (gridColumn + 1) * availableWidth / totalColumns;
             const auto centre = (left + right) / 2;
             const auto controlIndex = controlIndices[column];
             labels[controlIndex].setBounds(
@@ -252,9 +301,21 @@ void RooVerbAudioProcessorEditor::resized()
     constexpr std::array<size_t, 5> filterControlIndices { 3, 5, 6, 7, 8 };
     constexpr std::array<size_t, 2> mixControlIndices { 10, 11 };
     placeControls(spaceControlIndices.data(),
-                  static_cast<int>(spaceControlIndices.size()), 82, controlSize);
+                  static_cast<int>(spaceControlIndices.size()), 242, controlSize);
     placeControls(filterControlIndices.data(),
-                  static_cast<int>(filterControlIndices.size()), 236, controlSize);
-    placeControls(mixControlIndices.data(),
-                  static_cast<int>(mixControlIndices.size()), 390, controlSize);
+                  static_cast<int>(filterControlIndices.size()), 396, controlSize);
+
+    constexpr int masterBoxX = 24;
+    constexpr int masterBoxWidth = 380;
+    constexpr int masterControlSpacing = 148;
+    const auto masterCentreX = masterBoxX + masterBoxWidth / 2;
+    for (size_t control = 0; control < mixControlIndices.size(); ++control)
+    {
+        const auto centreX = masterCentreX
+            + (control == 0 ? -masterControlSpacing / 2 : masterControlSpacing / 2);
+        const auto index = mixControlIndices[control];
+        labels[index].setBounds(centreX - 70, 99, 140, 18);
+        sliders[index].setBounds(centreX - controlSize / 2, 119,
+                                 controlSize, controlSize);
+    }
 }

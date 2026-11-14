@@ -19,6 +19,7 @@ private:
                           const juce::String& scaleSvg);
 
     RooVerbAudioProcessor& audioProcessor;
+    juce::Image rooVerbImage;
     std::array<juce::Label, 12> labels;
     std::array<SvgRotarySlider, 12> sliders;
     std::array<std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment>, 12>

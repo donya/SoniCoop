@@ -27,6 +27,8 @@
         <FILE id="RooKnobScale" name="knob_scale_fixed.svg"
               compile="0" resource="1" file="../gui_resources/knob_scale_fixed.svg"/>
       </GROUP>
+      <FILE id="RooVerbArtwork" name="rooverb.jpg" compile="0" resource="1"
+            file="../raw_images/rooverb.jpg"/>
     </GROUP>
   </MAINGROUP>
   <MODULES>
