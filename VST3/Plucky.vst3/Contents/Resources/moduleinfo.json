@@ -1,0 +1,48 @@
+{
+  "Name": "Plucky",
+  "Version": "1.0.0",
+  "Factory Info": {
+    "Vendor": "Plucky Audio",
+    "URL": "www.yourcompany.com",
+    "E-Mail": "",
+    "Flags": {
+      "Unicode": true,
+      "Classes Discardable": false,
+      "Component Non Discardable": false,
+    },
+  },
+  "Classes": [
+    {
+      "CID": "ABCDEF019182FAEB506C6B79506C6B79",
+      "Category": "Audio Module Class",
+      "Name": "Plucky",
+      "Vendor": "Plucky Audio",
+      "Version": "1.0.0",
+      "SDKVersion": "VST 3.8.0",
+      "Sub Categories": [
+        "Instrument",
+        "Synth",
+      ],
+      "Class Flags": 2,
+      "Cardinality": 2147483647,
+      "Snapshots": [
+      ],
+    },
+    {
+      "CID": "ABCDEF011234ABCD506C6B79506C6B79",
+      "Category": "Component Controller Class",
+      "Name": "Plucky",
+      "Vendor": "Plucky Audio",
+      "Version": "1.0.0",
+      "SDKVersion": "VST 3.8.0",
+      "Sub Categories": [
+        "Instrument",
+        "Synth",
+      ],
+      "Class Flags": 2,
+      "Cardinality": 2147483647,
+      "Snapshots": [
+      ],
+    },
+  ],
+}

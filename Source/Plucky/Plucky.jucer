@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<JUCERPROJECT id="Plky" name="Plucky" projectType="audioplug" useAppConfig="0"
+              pluginName="Plucky" pluginManufacturer="Plucky Audio"
+              pluginManufacturerCode="Plky" pluginCode="Plky"
+              pluginBundleIdentifier="com.pluckyaudio.plucky"
+              pluginFormats="buildVST3,buildStandalone"
+              pluginCharacteristicsValue="pluginIsSynth,pluginWantsMidiIn"
+              addUsingNamespaceToJuceHeader="0" jucerFormatVersion="1">
+  <MAINGROUP id="Main" name="Plucky">
+    <GROUP id="Source" name="Source">
+      <FILE id="ProcessorCpp" name="PluginProcessor.cpp" compile="1" resource="0"
+            file="Source/PluginProcessor.cpp"/>
+      <FILE id="ProcessorH" name="PluginProcessor.h" compile="0" resource="0"
+            file="Source/PluginProcessor.h"/>
+      <FILE id="EditorCpp" name="PluginEditor.cpp" compile="1" resource="0"
+            file="Source/PluginEditor.cpp"/>
+      <FILE id="EditorH" name="PluginEditor.h" compile="0" resource="0"
+            file="Source/PluginEditor.h"/>
+    </GROUP>
+    <GROUP id="Effects" name="Effects">
+      <FILE id="AudioEffectH" name="AudioEffect.h" compile="0" resource="0"
+            file="Source/Effects/AudioEffect.h"/>
+      <FILE id="BitcrushingH" name="BitcrushingEffect.h" compile="0" resource="0"
+            file="Source/Effects/BitcrushingEffect.h"/>
+      <FILE id="BitcrushingCpp" name="BitcrushingEffect.cpp" compile="1" resource="0"
+            file="Source/Effects/BitcrushingEffect.cpp"/>
+      <FILE id="FuzzH" name="FuzzEffect.h" compile="0" resource="0"
+            file="Source/Effects/FuzzEffect.h"/>
+      <FILE id="FuzzCpp" name="FuzzEffect.cpp" compile="1" resource="0"
+            file="Source/Effects/FuzzEffect.cpp"/>
+      <FILE id="ChorusH" name="ChorusEffect.h" compile="0" resource="0"
+            file="Source/Effects/ChorusEffect.h"/>
+      <FILE id="ChorusCpp" name="ChorusEffect.cpp" compile="1" resource="0"
+            file="Source/Effects/ChorusEffect.cpp"/>
+    </GROUP>
+    <GROUP id="GUI" name="Reusable GUI">
+      <FILE id="SvgSliderH" name="SvgRotarySlider.h" compile="0" resource="0"
+            file="Source/GUI/SvgRotarySlider.h"/>
+      <FILE id="SvgSliderCpp" name="SvgRotarySlider.cpp" compile="1" resource="0"
+            file="Source/GUI/SvgRotarySlider.cpp"/>
+      <FILE id="MidiKeyboardH" name="NeonMidiKeyboard.h" compile="0" resource="0"
+            file="Source/GUI/NeonMidiKeyboard.h"/>
+      <FILE id="MidiKeyboardCpp" name="NeonMidiKeyboard.cpp" compile="1" resource="0"
+            file="Source/GUI/NeonMidiKeyboard.cpp"/>
+      <FILE id="PluckyGraphH" name="PluckyGraph.h" compile="0" resource="0"
+            file="Source/GUI/PluckyGraph.h"/>
+      <FILE id="PluckyGraphCpp" name="PluckyGraph.cpp" compile="1" resource="0"
+            file="Source/GUI/PluckyGraph.cpp"/>
+      <FILE id="KnobSlider" name="knob_slider_fixed_narrow.svg"
+            compile="0" resource="1" file="Source/GUI/Assets/knob_slider_fixed_narrow.svg"/>
+      <FILE id="KnobScale" name="knob_scale_fixed.svg"
+            compile="0" resource="1" file="Source/GUI/Assets/knob_scale_fixed.svg"/>
+      <FILE id="RoosterImage" name="rooster_solid.jpg"
+            compile="0" resource="1" file="Source/GUI/Assets/rooster_solid.jpg"/>
+    </GROUP>
+  </MAINGROUP>
+  <MODULES>
+    <MODULE id="juce_audio_basics" showAllCode="1" useLocalCopy="0" useGlobalPath="1"/>
+    <MODULE id="juce_audio_devices" showAllCode="1" useLocalCopy="0" useGlobalPath="1"/>
+    <MODULE id="juce_audio_formats" showAllCode="1" useLocalCopy="0" useGlobalPath="1"/>
+    <MODULE id="juce_audio_plugin_client" showAllCode="1" useLocalCopy="0" useGlobalPath="1"/>
+    <MODULE id="juce_audio_processors" showAllCode="1" useLocalCopy="0" useGlobalPath="1"/>
+    <MODULE id="juce_audio_processors_headless" showAllCode="1" useLocalCopy="0" useGlobalPath="1"/>
+    <MODULE id="juce_audio_utils" showAllCode="1" useLocalCopy="0" useGlobalPath="1"/>
+    <MODULE id="juce_core" showAllCode="1" useLocalCopy="0" useGlobalPath="1"/>
+    <MODULE id="juce_data_structures" showAllCode="1" useLocalCopy="0" useGlobalPath="1"/>
+    <MODULE id="juce_events" showAllCode="1" useLocalCopy="0" useGlobalPath="1"/>
+    <MODULE id="juce_graphics" showAllCode="1" useLocalCopy="0" useGlobalPath="1"/>
+    <MODULE id="juce_gui_basics" showAllCode="1" useLocalCopy="0" useGlobalPath="1"/>
+    <MODULE id="juce_gui_extra" showAllCode="1" useLocalCopy="0" useGlobalPath="1"/>
+  </MODULES>
+  <JUCEOPTIONS JUCE_STRICT_REFCOUNTEDPOINTER="1" JUCE_VST3_CAN_REPLACE_VST2="0"/>
+  <EXPORTFORMATS>
+    <VS2026 targetFolder="Builds/VisualStudio2026">
+      <CONFIGURATIONS>
+        <CONFIGURATION isDebug="1" name="Debug" targetName="Plucky"/>
+        <CONFIGURATION isDebug="0" name="Release" targetName="Plucky"/>
+      </CONFIGURATIONS>
+      <MODULEPATHS>
+        <MODULEPATH id="juce_audio_basics" path="C:\MusicTools\JUCE\modules"/>
+        <MODULEPATH id="juce_audio_devices" path="C:\MusicTools\JUCE\modules"/>
+        <MODULEPATH id="juce_audio_formats" path="C:\MusicTools\JUCE\modules"/>
+        <MODULEPATH id="juce_audio_plugin_client" path="C:\MusicTools\JUCE\modules"/>
+        <MODULEPATH id="juce_audio_processors" path="C:\MusicTools\JUCE\modules"/>
+        <MODULEPATH id="juce_audio_processors_headless" path="C:\MusicTools\JUCE\modules"/>
+        <MODULEPATH id="juce_audio_utils" path="C:\MusicTools\JUCE\modules"/>
+        <MODULEPATH id="juce_core" path="C:\MusicTools\JUCE\modules"/>
+        <MODULEPATH id="juce_data_structures" path="C:\MusicTools\JUCE\modules"/>
+        <MODULEPATH id="juce_events" path="C:\MusicTools\JUCE\modules"/>
+        <MODULEPATH id="juce_graphics" path="C:\MusicTools\JUCE\modules"/>
+        <MODULEPATH id="juce_gui_basics" path="C:\MusicTools\JUCE\modules"/>
+        <MODULEPATH id="juce_gui_extra" path="C:\MusicTools\JUCE\modules"/>
+      </MODULEPATHS>
+    </VS2026>
+  </EXPORTFORMATS>
+</JUCERPROJECT>

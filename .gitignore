@@ -1,0 +1,5 @@
+# Generated IDE and build output
+**/Builds/
+**/.vs/
+*.user
+*.suo
