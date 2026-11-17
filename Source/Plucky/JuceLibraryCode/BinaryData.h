@@ -8,6 +8,9 @@
 
 namespace BinaryData
 {
+    extern const char*   OrbitronBold_ttf;
+    const int            OrbitronBold_ttfSize = 24668;
+
     extern const char*   knob_slider_fixed_narrow_svg;
     const int            knob_slider_fixed_narrow_svgSize = 3330;
 
@@ -18,7 +21,7 @@ namespace BinaryData
     const int            rooster_solid_jpgSize = 437059;
 
     // Number of elements in the namedResourceList and originalFileNames arrays.
-    const int namedResourceListSize = 3;
+    const int namedResourceListSize = 4;
 
     // Points to the start of a list of resource names.
     extern const char* namedResourceList[];

@@ -109,6 +109,7 @@ private:
         numWaveformControls + numVolumeControls + numEnvelopeControls
         + numEffectControls + numPitchControls;
     PluckyAudioProcessor& audioProcessor;
+    juce::Typeface::Ptr titleTypeface;
     std::array<juce::Label, numControls> controlLabels;
     std::array<SvgRotarySlider, numControls> controlSliders;
     std::array<std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment>,

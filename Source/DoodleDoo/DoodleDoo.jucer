@@ -14,6 +14,8 @@
             file="Source/PluginEditor.cpp"/>
       <FILE id="DdEditH" name="PluginEditor.h" compile="0" resource="0"
             file="Source/PluginEditor.h"/>
+      <FILE id="DdOrbitronBold" name="Orbitron-Bold.ttf" compile="0" resource="1"
+            file="../fonts/Orbitron/static/Orbitron-Bold.ttf"/>
       <FILE id="DdRoosterSolid" name="rooster_solid.jpg" compile="0" resource="1"
             file="../raw_images/rooster_solid.jpg"/>
       <FILE id="DdKnobSliderFixed" name="knob_slider_fixed_narrow.svg" compile="0" resource="1"

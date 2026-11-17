@@ -8,6 +8,8 @@
               pluginCharacteristicsValue="pluginIsSynth,pluginWantsMidiIn"
               addUsingNamespaceToJuceHeader="0" jucerFormatVersion="1">
   <MAINGROUP id="Main" name="Plucky">
+    <FILE id="PlOrbitronBold" name="Orbitron-Bold.ttf" compile="0" resource="1"
+          file="../fonts/Orbitron/static/Orbitron-Bold.ttf"/>
     <GROUP id="Source" name="Source">
       <FILE id="ProcessorCpp" name="PluginProcessor.cpp" compile="1" resource="0"
             file="Source/PluginProcessor.cpp"/>

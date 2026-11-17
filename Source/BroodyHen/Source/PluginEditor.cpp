@@ -41,6 +41,11 @@ BroodyHenAudioProcessorEditor::BroodyHenAudioProcessorEditor(BroodyHenAudioProce
     if (henImage.isNull())
         juce::Logger::writeToLog("BroodyHen: failed to load hen artwork.");
 
+    titleTypeface = juce::Typeface::createSystemTypefaceFor(
+        BinaryData::OrbitronBold_ttf, BinaryData::OrbitronBold_ttfSize);
+    if (titleTypeface == nullptr)
+        juce::Logger::writeToLog("BroodyHen: failed to load embedded Orbitron font.");
+
     if (audioProcessor.parameters.getRawParameterValue("monoMode")->load() > 0.5f
         && audioProcessor.parameters.getRawParameterValue("mpeMode")->load() > 0.5f)
         audioProcessor.parameters.getParameter("monoMode")->setValueNotifyingHost(0.0f);
@@ -352,11 +357,18 @@ void BroodyHenAudioProcessorEditor::paint(juce::Graphics& g)
     g.addTransform(juce::AffineTransform::scale(editorScale));
     const auto logicalWidth = static_cast<float>(getWidth()) / editorScale;
     g.setColour(juce::Colour(0xffe6e8ef));
-    g.setFont(juce::FontOptions(25.0f, juce::Font::bold));
-    g.drawText("BROODY HEN", 24, 16, 360, 28,
+    g.setFont(titleTypeface != nullptr
+        ? juce::FontOptions(32.0f).withTypeface(titleTypeface)
+        : juce::FontOptions(32.0f, juce::Font::bold));
+    g.drawText("BROODY HEN", 24, 8, 360, 40,
+               juce::Justification::centredLeft);
+    g.setColour(juce::Colour(0xff55c8e8));
+    g.setFont(juce::FontOptions(17.0f));
+    g.drawText("SINGLE OSCILLATOR SYNTH THAT SCREAMS AND GROWLS",
+               28, 54, juce::roundToInt(logicalWidth - 56.0f), 24,
                juce::Justification::centredLeft);
     g.setColour(juce::Colour(0xff30343e));
-    g.drawHorizontalLine(54, 24.0f, logicalWidth - 24.0f);
+    g.drawHorizontalLine(86, 24.0f, logicalWidth - 24.0f);
 
     const auto parameter = [this](const char* id)
     {
@@ -366,12 +378,12 @@ void BroodyHenAudioProcessorEditor::paint(juce::Graphics& g)
     constexpr float imageColumnWidth = 280.0f;
     constexpr float graphImageGap = 18.0f;
     const auto graphWidth = logicalWidth - 48.0f - graphImageGap - imageColumnWidth;
-    const auto wavePanel = juce::Rectangle<float>(24.0f, 64.0f,
+    const auto wavePanel = juce::Rectangle<float>(24.0f, 96.0f,
                                                    graphWidth, 190.0f);
-    const auto envelopePanel = juce::Rectangle<float>(24.0f, 270.0f,
+    const auto envelopePanel = juce::Rectangle<float>(24.0f, 302.0f,
                                                        graphWidth, 110.0f);
     const auto henImageBounds = juce::Rectangle<float>(
-        wavePanel.getRight() + graphImageGap, 64.0f, imageColumnWidth, 316.0f);
+        wavePanel.getRight() + graphImageGap, 96.0f, imageColumnWidth, 316.0f);
     const juce::Colour panelColour(0xff20232c);
     const juce::Colour gridColour(0xff383d49);
     const juce::Colour accentColour(0xff6bc5b4);
@@ -532,10 +544,24 @@ void BroodyHenAudioProcessorEditor::resized()
         .reduced(24);
     bounds.setBottom(juce::roundToInt(static_cast<float>(getHeight()) / editorScale) - 16);
     bounds.removeFromTop(390);
-    loadPatchButton.setBounds(scaledBounds({ 400, 16, 105, 28 }));
-    savePatchButton.setBounds(scaledBounds({ 512, 16, 105, 28 }));
-    randomizeButton.setBounds(scaledBounds({ 624, 16, 105, 28 }));
-    allNotesOffButton.setBounds(scaledBounds({ 736, 16, 120, 28 }));
+    constexpr int buttonGap = 7;
+    constexpr int loadButtonWidth = 105;
+    constexpr int saveButtonWidth = 105;
+    constexpr int randomizeButtonWidth = 105;
+    constexpr int allNotesOffButtonWidth = 120;
+    constexpr int buttonRightMargin = 24;
+    const auto buttonStartX = logicalWidth - buttonRightMargin
+        - loadButtonWidth - saveButtonWidth - randomizeButtonWidth
+        - allNotesOffButtonWidth - 3 * buttonGap;
+    auto buttonX = buttonStartX;
+    loadPatchButton.setBounds(scaledBounds({ buttonX, 16, loadButtonWidth, 28 }));
+    buttonX += loadButtonWidth + buttonGap;
+    savePatchButton.setBounds(scaledBounds({ buttonX, 16, saveButtonWidth, 28 }));
+    buttonX += saveButtonWidth + buttonGap;
+    randomizeButton.setBounds(scaledBounds({ buttonX, 16, randomizeButtonWidth, 28 }));
+    buttonX += randomizeButtonWidth + buttonGap;
+    allNotesOffButton.setBounds(
+        scaledBounds({ buttonX, 16, allNotesOffButtonWidth, 28 }));
     const auto placeControl = [](juce::Rectangle<int> row, int column, int totalColumns,
                                  juce::Label& label, juce::Slider& slider)
     {

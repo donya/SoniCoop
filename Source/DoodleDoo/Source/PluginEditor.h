@@ -110,6 +110,7 @@ private:
     static constexpr size_t numSecondRowControls = 9;
 
     DoodleDooAudioProcessor& audioProcessor;
+    juce::Typeface::Ptr titleTypeface;
     juce::Image roosterImage;
     DoodleDooAudioProcessor::WaveformSource waveformSource {};
     DoodleDooAudioProcessor::WaveformTrace waveformTrace;

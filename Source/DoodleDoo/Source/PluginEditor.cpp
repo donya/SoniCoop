@@ -31,6 +31,11 @@ DoodleDooAudioProcessorEditor::DoodleDooAudioProcessorEditor(DoodleDooAudioProce
       waveformSource(processor.getWaveformSource()),
       waveformTrace(processor.getWaveformTrace())
 {
+    titleTypeface = juce::Typeface::createSystemTypefaceFor(
+        BinaryData::OrbitronBold_ttf, BinaryData::OrbitronBold_ttfSize);
+    if (titleTypeface == nullptr)
+        juce::Logger::writeToLog("DoodleDoo: failed to load embedded Orbitron font.");
+
     setLookAndFeel(&tickBoxLookAndFeel);
     if (audioProcessor.parameters.getRawParameterValue("monoMode")->load() > 0.5f
         && audioProcessor.parameters.getRawParameterValue("mpeMode")->load() > 0.5f)
@@ -367,7 +372,9 @@ void DoodleDooAudioProcessorEditor::paint(juce::Graphics& g)
     g.addTransform(juce::AffineTransform::scale(editorScale));
     const auto logicalWidth = static_cast<float>(getWidth()) / editorScale;
     g.setColour(textColour);
-    g.setFont(juce::Font(juce::FontOptions(25.0f, juce::Font::bold)));
+    g.setFont(titleTypeface != nullptr
+        ? juce::FontOptions(25.0f).withTypeface(titleTypeface)
+        : juce::FontOptions(25.0f, juce::Font::bold));
     g.drawText("DoodleDoo", horizontalContentMargin, 20, 150, 36,
                juce::Justification::centredLeft);
     g.setFont(juce::Font(juce::FontOptions(17.0f)));

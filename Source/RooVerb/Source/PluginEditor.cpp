@@ -32,6 +32,11 @@ RooVerbAudioProcessorEditor::RooVerbAudioProcessorEditor(
       rooVerbImage(juce::ImageCache::getFromMemory(
           BinaryData::rooverb_jpg, BinaryData::rooverb_jpgSize))
 {
+    titleTypeface = juce::Typeface::createSystemTypefaceFor(
+        BinaryData::OrbitronBold_ttf, BinaryData::OrbitronBold_ttfSize);
+    if (titleTypeface == nullptr)
+        juce::Logger::writeToLog("RooVerb: failed to load embedded Orbitron font.");
+
     if (rooVerbImage.isNull())
         juce::Logger::writeToLog("RooVerb: failed to load artwork.");
 
@@ -184,7 +189,9 @@ void RooVerbAudioProcessorEditor::paint(juce::Graphics& graphics)
 {
     graphics.fillAll(backgroundColour);
     graphics.setColour(textColour);
-    const juce::Font titleFont(juce::FontOptions(24.0f, juce::Font::bold));
+    const juce::Font titleFont(titleTypeface != nullptr
+        ? juce::FontOptions(24.0f).withTypeface(titleTypeface)
+        : juce::FontOptions(24.0f, juce::Font::bold));
     graphics.setFont(titleFont);
     const juce::String title("ROOVERB");
     graphics.drawSingleLineText(title, 28, 42);

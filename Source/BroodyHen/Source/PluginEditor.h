@@ -130,6 +130,7 @@ private:
     NeonMidiKeyboard keyboard;
     std::unique_ptr<juce::FileChooser> patchFileChooser;
     juce::Image henImage;
+    juce::Typeface::Ptr titleTypeface;
     int henFlashHoldTicks = 0;
     float henFlashLevel = 0.0f;
     std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> attackAttachment;

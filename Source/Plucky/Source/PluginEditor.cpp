@@ -59,6 +59,11 @@ namespace
 PluckyAudioProcessorEditor::PluckyAudioProcessorEditor(PluckyAudioProcessor& processor)
     : AudioProcessorEditor(&processor), audioProcessor(processor)
 {
+    titleTypeface = juce::Typeface::createSystemTypefaceFor(
+        BinaryData::OrbitronBold_ttf, BinaryData::OrbitronBold_ttfSize);
+    if (titleTypeface == nullptr)
+        juce::Logger::writeToLog("Plucky: failed to load embedded Orbitron font.");
+
     const auto knobSvg = juce::String::fromUTF8(
         reinterpret_cast<const char*>(BinaryData::knob_slider_fixed_narrow_svg),
         BinaryData::knob_slider_fixed_narrow_svgSize);
@@ -312,11 +317,20 @@ void PluckyAudioProcessorEditor::paint(juce::Graphics& graphics)
 {
     graphics.fillAll(backgroundColour);
     graphics.setColour(textColour);
-    graphics.setFont(juce::Font(juce::FontOptions(19.0f, juce::Font::bold)));
+    graphics.setFont(titleTypeface != nullptr
+        ? juce::FontOptions(19.0f).withTypeface(titleTypeface)
+        : juce::FontOptions(19.0f, juce::Font::bold));
     graphics.drawText("PLUCKY", 16, 8, 200, 26, juce::Justification::centredLeft);
-    graphics.setFont(juce::Font(juce::FontOptions(13.0f)));
-    graphics.drawText("Three-oscillator plucked instrument and keys synthesizer",
-                      16, 40, 490, 20, juce::Justification::centredLeft);
+    const auto pitchHeaderStartX = getPitchHeaderStartX(
+        juce::roundToInt(static_cast<float>(getWidth()) / editorScale));
+    graphics.setColour(sawColour);
+    graphics.setFont(juce::Font(juce::FontOptions(12.0f, juce::Font::bold)));
+    graphics.drawFittedText(
+        "Three oscillator synth for plucked, percussive, and a lot of other weird sounds",
+        juce::Rectangle<int>(
+            16, 38, juce::jmax(1, juce::roundToInt(
+                static_cast<float>(pitchHeaderStartX) * editorScale) - 24), 30),
+        juce::Justification::topLeft, 2);
     graphics.setColour(juce::Colour(0xff30343e));
     graphics.drawHorizontalLine(106, 16.0f, static_cast<float>(getWidth() - 16));
 
@@ -330,8 +344,6 @@ void PluckyAudioProcessorEditor::paint(juce::Graphics& graphics)
         graphics.drawRoundedRectangle(bounds, 8.0f, 1.5f);
     };
 
-    const auto pitchHeaderStartX = getPitchHeaderStartX(
-        juce::roundToInt(static_cast<float>(getWidth()) / editorScale));
     drawGroupBox({ static_cast<float>(pitchHeaderStartX),
                    static_cast<float>(pitchHeaderGroupY),
                    static_cast<float>(pitchHeaderFirstGroupWidth),

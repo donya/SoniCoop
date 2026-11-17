@@ -4,6 +4,8 @@
               pluginManufacturer="Donya Quick" pluginManufacturerCode="DnQk"
               pluginCode="Clck" addUsingNamespaceToJuceHeader="0" jucerFormatVersion="1">
   <MAINGROUP id="RooMain" name="RooVerb">
+    <FILE id="RooOrbitronBold" name="Orbitron-Bold.ttf" compile="0" resource="1"
+          file="../fonts/Orbitron/static/Orbitron-Bold.ttf"/>
     <GROUP id="RooSource" name="Source">
       <FILE id="RooProcCpp" name="PluginProcessor.cpp" compile="1" resource="0"
             file="Source/PluginProcessor.cpp"/>
