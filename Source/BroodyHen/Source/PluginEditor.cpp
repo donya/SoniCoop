@@ -13,6 +13,25 @@
 namespace
 {
     constexpr float editorScale = 0.825f;
+    constexpr int controlRowHeight = 140;
+    constexpr int controlRowGap = 12;
+    constexpr int mainControlRowTop = 430;
+    constexpr int middleControlRowTop =
+        mainControlRowTop + controlRowHeight + controlRowGap;
+    constexpr int effectsControlRowTop =
+        middleControlRowTop + controlRowHeight + controlRowGap;
+    constexpr int controlModeToggleGap = 10;
+    constexpr int keyboardToggleGap = 12;
+    constexpr int toggleRowHeight = 28;
+    constexpr int controlModeToggleRowTop =
+        effectsControlRowTop + controlRowHeight + controlModeToggleGap;
+    constexpr int keyboardRowTop =
+        controlModeToggleRowTop + toggleRowHeight + keyboardToggleGap;
+    constexpr int keyboardRowHeight = 60;
+    constexpr int controlLabelOffset = 22;
+    constexpr int controlLabelHeight = 22;
+    constexpr int controlSliderOffset = controlLabelOffset + controlLabelHeight;
+    constexpr int controlBottomMargin = 0;
 
     juce::Rectangle<int> scaledBounds(juce::Rectangle<int> bounds)
     {
@@ -106,11 +125,17 @@ BroodyHenAudioProcessorEditor::BroodyHenAudioProcessorEditor(BroodyHenAudioProce
                      subHarmonicsColour);
     configureControl(subTwoOctavesPhaseLabel, subTwoOctavesPhaseSlider, "SUB -2 PHASE",
                      subHarmonicsColour);
-    subHarmonicsLabel.setText("SUB HARMONICS", juce::dontSendNotification);
-    subHarmonicsLabel.setFont(juce::Font(juce::FontOptions(12.375f)));
-    subHarmonicsLabel.setJustificationType(juce::Justification::centred);
-    subHarmonicsLabel.setColour(juce::Label::textColourId, textColour);
-    addAndMakeVisible(subHarmonicsLabel);
+    perfectSquareButton.setColour(juce::ToggleButton::textColourId, textColour);
+    perfectSquareButton.setColour(juce::ToggleButton::tickColourId, subHarmonicsColour);
+    perfectSquareButton.setColour(
+        juce::ToggleButton::tickDisabledColourId, subHarmonicsColour);
+    perfectSquareButton.setLookAndFeel(&tickBoxLookAndFeel);
+    perfectSquareButton.setTooltip(
+        "Use square waves for both subharmonics. When off, they follow the main oscillator's shape.");
+    addAndMakeVisible(perfectSquareButton);
+    perfectSquareAttachment =
+        std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(
+            audioProcessor.parameters, "perfectSquare", perfectSquareButton);
     configureControl(polyGlideLabel, polyGlideSlider, "POLYGLIDE", tuningColour);
     configureControl(masterVolumeLabel, masterVolumeSlider, "MASTER", masterColour);
     configureControl(bitcrushDepthLabel, bitcrushDepthSlider, "CRUSH BITS", effectColour);
@@ -308,11 +333,30 @@ BroodyHenAudioProcessorEditor::BroodyHenAudioProcessorEditor(BroodyHenAudioProce
     };
     loadPatchButton.setColour(juce::TextButton::buttonColourId, juce::Colour(0xff30343e));
     savePatchButton.setColour(juce::TextButton::buttonColourId, juce::Colour(0xff30343e));
-    randomizeButton.setColour(juce::TextButton::buttonColourId, juce::Colour(0xff7a252c));
+    randomizeAllButton.setColour(juce::TextButton::buttonColourId, juce::Colour(0xff7a252c));
+    randomizeOscButton.setColour(juce::TextButton::buttonColourId, juce::Colour(0xff7a252c));
+    randomizeEffectsButton.setColour(
+        juce::TextButton::buttonColourId, juce::Colour(0xff7a252c));
     addAndMakeVisible(loadPatchButton);
     addAndMakeVisible(savePatchButton);
-    addAndMakeVisible(randomizeButton);
-    randomizeButton.onClick = [this] { audioProcessor.randomizeParameters(); };
+    addAndMakeVisible(randomizeAllButton);
+    addAndMakeVisible(randomizeOscButton);
+    addAndMakeVisible(randomizeEffectsButton);
+    randomizeAllButton.onClick = [this]
+    {
+        audioProcessor.randomizeParameters(
+            BroodyHenAudioProcessor::RandomizationScope::all);
+    };
+    randomizeOscButton.onClick = [this]
+    {
+        audioProcessor.randomizeParameters(
+            BroodyHenAudioProcessor::RandomizationScope::oscillator);
+    };
+    randomizeEffectsButton.onClick = [this]
+    {
+        audioProcessor.randomizeParameters(
+            BroodyHenAudioProcessor::RandomizationScope::effects);
+    };
     allNotesOffButton.setColour(juce::TextButton::buttonColourId, juce::Colour(0xff7a252c));
     allNotesOffButton.setColour(juce::TextButton::textColourOffId, textColour);
     allNotesOffButton.onClick = [this] { audioProcessor.stopAllNotes(); };
@@ -320,7 +364,9 @@ BroodyHenAudioProcessorEditor::BroodyHenAudioProcessorEditor(BroodyHenAudioProce
 
     loadPatchButton.setLookAndFeel(&tickBoxLookAndFeel);
     savePatchButton.setLookAndFeel(&tickBoxLookAndFeel);
-    randomizeButton.setLookAndFeel(&tickBoxLookAndFeel);
+    randomizeAllButton.setLookAndFeel(&tickBoxLookAndFeel);
+    randomizeOscButton.setLookAndFeel(&tickBoxLookAndFeel);
+    randomizeEffectsButton.setLookAndFeel(&tickBoxLookAndFeel);
     allNotesOffButton.setLookAndFeel(&tickBoxLookAndFeel);
 
     keyboard.setKeyColours(juce::Colour(0xff0d3545), juce::Colour(0xff102753),
@@ -332,7 +378,7 @@ BroodyHenAudioProcessorEditor::BroodyHenAudioProcessorEditor(BroodyHenAudioProce
     });
     addAndMakeVisible(keyboard);
 
-    setSize(990, 800);
+    setSize(990, 818);
     timerCallback();
     startTimerHz(20);
 }
@@ -340,13 +386,16 @@ BroodyHenAudioProcessorEditor::BroodyHenAudioProcessorEditor(BroodyHenAudioProce
 BroodyHenAudioProcessorEditor::~BroodyHenAudioProcessorEditor()
 {
     stopTimer();
+    perfectSquareButton.setLookAndFeel(nullptr);
     monoModeButton.setLookAndFeel(nullptr);
     chorusBeforeEffectsButton.setLookAndFeel(nullptr);
     mpeModeButton.setLookAndFeel(nullptr);
     aftertouchToModWheelButton.setLookAndFeel(nullptr);
     loadPatchButton.setLookAndFeel(nullptr);
     savePatchButton.setLookAndFeel(nullptr);
-    randomizeButton.setLookAndFeel(nullptr);
+    randomizeAllButton.setLookAndFeel(nullptr);
+    randomizeOscButton.setLookAndFeel(nullptr);
+    randomizeEffectsButton.setLookAndFeel(nullptr);
     allNotesOffButton.setLookAndFeel(nullptr);
 }
 
@@ -395,27 +444,47 @@ void BroodyHenAudioProcessorEditor::paint(juce::Graphics& g)
 
     const auto drawControlGroup = [&g, logicalWidth](
         int firstColumn, int columnCount, int totalColumns,
-        float top, float height, juce::Colour colour)
+        float top, float height, juce::Colour colour, const juce::String& title)
     {
         const float columnWidth = (logicalWidth - 48.0f) / totalColumns;
         const juce::Rectangle<float> groupBounds(
             24.0f + firstColumn * columnWidth + 2.0f, top + 2.0f,
-            columnCount * columnWidth - 4.0f, height);
+            columnCount * columnWidth - 4.0f, height - 4.0f);
+        const juce::Font titleFont(juce::FontOptions(12.0f, juce::Font::bold));
+        juce::GlyphArrangement titleGlyphs;
+        titleGlyphs.addLineOfText(titleFont, title, 0.0f, 0.0f);
+        const auto titleWidth = titleGlyphs
+            .getBoundingBox(0, titleGlyphs.getNumGlyphs(), true).getWidth();
+
         g.setColour(colour.withAlpha(0.045f));
         g.fillRoundedRectangle(groupBounds, 10.0f);
         g.setColour(colour.withAlpha(0.75f));
         g.drawRoundedRectangle(groupBounds, 10.0f, 1.5f);
+        g.setColour(juce::Colour(0xff000000));
+        g.fillRect(juce::Rectangle<float>(
+            groupBounds.getX() + 10.0f, groupBounds.getY() - 7.0f,
+            titleWidth + 12.0f, 14.0f));
+        g.setColour(colour);
+        g.setFont(titleFont);
+        g.drawText(title, juce::Rectangle<float>(
+            groupBounds.getX() + 16.0f, groupBounds.getY() - 8.0f,
+            titleWidth, 16.0f), juce::Justification::centredLeft);
     };
 
-    drawControlGroup(0, 4, 9, 414.0f, 126.0f, accentColour);
-    drawControlGroup(4, 4, 9, 414.0f, 126.0f, waveformColour);
-    drawControlGroup(8, 1, 9, 414.0f, 126.0f, masterColour);
-    drawControlGroup(0, 3, 9, 560.0f, 142.0f, tuningColour);
-    drawControlGroup(3, 4, 9, 560.0f, 142.0f, subHarmonicsColour);
-    drawControlGroup(7, 2, 9, 560.0f, 142.0f, tuningColour);
-    drawControlGroup(0, 3, 10, 724.0f, 126.0f, effectColour);
-    drawControlGroup(3, 3, 10, 724.0f, 126.0f, effectColour);
-    drawControlGroup(6, 4, 10, 724.0f, 126.0f, effectColour);
+    drawControlGroup(0, 4, 9, mainControlRowTop, controlRowHeight, accentColour, "ADSR");
+    drawControlGroup(4, 4, 9, mainControlRowTop, controlRowHeight, waveformColour, "WAVEFORM");
+    drawControlGroup(8, 1, 9, mainControlRowTop, controlRowHeight, masterColour, "MASTER");
+    drawControlGroup(0, 3, 9, middleControlRowTop, controlRowHeight, tuningColour, "TUNING");
+    drawControlGroup(3, 4, 9, middleControlRowTop, controlRowHeight,
+                     subHarmonicsColour, "SUB HARMONICS");
+    drawControlGroup(7, 2, 9, middleControlRowTop, controlRowHeight,
+                     tuningColour, "BEND & MOD");
+    drawControlGroup(0, 3, 10, effectsControlRowTop, controlRowHeight,
+                     effectColour, "BITCRUSH");
+    drawControlGroup(3, 3, 10, effectsControlRowTop, controlRowHeight,
+                     effectColour, "FUZZ");
+    drawControlGroup(6, 4, 10, effectsControlRowTop, controlRowHeight,
+                     effectColour, "CHORUS");
 
     g.setColour(panelColour);
     g.fillRoundedRectangle(wavePanel, 8.0f);
@@ -543,23 +612,33 @@ void BroodyHenAudioProcessorEditor::resized()
         .toNearestInt()
         .reduced(24);
     bounds.setBottom(juce::roundToInt(static_cast<float>(getHeight()) / editorScale) - 16);
-    bounds.removeFromTop(390);
+    bounds.removeFromTop(406);
     constexpr int buttonGap = 7;
     constexpr int loadButtonWidth = 105;
     constexpr int saveButtonWidth = 105;
-    constexpr int randomizeButtonWidth = 105;
+    constexpr int randomizeAllButtonWidth = 120;
+    constexpr int randomizeOscButtonWidth = 125;
+    constexpr int randomizeEffectsButtonWidth = 145;
     constexpr int allNotesOffButtonWidth = 120;
     constexpr int buttonRightMargin = 24;
     const auto buttonStartX = logicalWidth - buttonRightMargin
-        - loadButtonWidth - saveButtonWidth - randomizeButtonWidth
-        - allNotesOffButtonWidth - 3 * buttonGap;
+        - loadButtonWidth - saveButtonWidth - randomizeAllButtonWidth
+        - randomizeOscButtonWidth - randomizeEffectsButtonWidth
+        - allNotesOffButtonWidth - 5 * buttonGap;
     auto buttonX = buttonStartX;
     loadPatchButton.setBounds(scaledBounds({ buttonX, 16, loadButtonWidth, 28 }));
     buttonX += loadButtonWidth + buttonGap;
     savePatchButton.setBounds(scaledBounds({ buttonX, 16, saveButtonWidth, 28 }));
     buttonX += saveButtonWidth + buttonGap;
-    randomizeButton.setBounds(scaledBounds({ buttonX, 16, randomizeButtonWidth, 28 }));
-    buttonX += randomizeButtonWidth + buttonGap;
+    randomizeAllButton.setBounds(
+        scaledBounds({ buttonX, 16, randomizeAllButtonWidth, 28 }));
+    buttonX += randomizeAllButtonWidth + buttonGap;
+    randomizeOscButton.setBounds(
+        scaledBounds({ buttonX, 16, randomizeOscButtonWidth, 28 }));
+    buttonX += randomizeOscButtonWidth + buttonGap;
+    randomizeEffectsButton.setBounds(
+        scaledBounds({ buttonX, 16, randomizeEffectsButtonWidth, 28 }));
+    buttonX += randomizeEffectsButtonWidth + buttonGap;
     allNotesOffButton.setBounds(
         scaledBounds({ buttonX, 16, allNotesOffButtonWidth, 28 }));
     const auto placeControl = [](juce::Rectangle<int> row, int column, int totalColumns,
@@ -568,8 +647,12 @@ void BroodyHenAudioProcessorEditor::resized()
         const int left = row.getX() + row.getWidth() * column / totalColumns;
         const int right = row.getX() + row.getWidth() * (column + 1) / totalColumns;
         auto cell = row.withX(left).withWidth(right - left);
-        label.setBounds(scaledBounds(cell.removeFromTop(22)));
-        slider.setBounds(scaledBounds(cell.reduced(4, 0)));
+        label.setBounds(scaledBounds(
+            cell.withY(cell.getY() + controlLabelOffset).withHeight(controlLabelHeight)));
+        slider.setBounds(scaledBounds(
+            cell.withY(cell.getY() + controlSliderOffset)
+                .withHeight(cell.getHeight() - controlSliderOffset - controlBottomMargin)
+                .reduced(4, 0)));
     };
 
     juce::Label* mainLabels[] = {
@@ -581,18 +664,13 @@ void BroodyHenAudioProcessorEditor::resized()
         &pulseWidthSlider, &edgeRoundingSlider, &riseSlantSlider, &fallSlantSlider
     };
 
-    auto mainRow = bounds.removeFromTop(130);
+    auto mainRow = bounds.removeFromTop(controlRowHeight);
     for (int i = 0; i < 8; ++i)
         placeControl(mainRow, i, 9, *mainLabels[i], *mainSliders[i]);
     placeControl(mainRow, 8, 9, masterVolumeLabel, masterVolumeSlider);
 
-    bounds.removeFromTop(16);
-    const int bassGroupX = bounds.getX() + bounds.getWidth() * 3 / 9;
-    const int bassGroupRight = bounds.getX() + bounds.getWidth() * 7 / 9;
-    subHarmonicsLabel.setBounds(scaledBounds(
-        { bassGroupX, bounds.getY(), bassGroupRight - bassGroupX, 18 }));
-    bounds.removeFromTop(18);
-    auto middleRow = bounds.removeFromTop(130);
+    bounds.removeFromTop(controlRowGap);
+    auto middleRow = bounds.removeFromTop(controlRowHeight);
     placeControl(middleRow, 0, 9, fineTuneLabel, fineTuneSlider);
     placeControl(middleRow, 1, 9, pitchRandomizationLabel, pitchRandomizationSlider);
     placeControl(middleRow, 2, 9, polyGlideLabel, polyGlideSlider);
@@ -603,8 +681,8 @@ void BroodyHenAudioProcessorEditor::resized()
     placeControl(middleRow, 7, 9, bendDepthLabel, bendDepthSlider);
     placeControl(middleRow, 8, 9, modDepthLabel, modDepthSlider);
 
-    bounds.removeFromTop(16);
-    auto effectsRow = bounds.removeFromTop(130);
+    bounds.removeFromTop(controlRowGap);
+    auto effectsRow = bounds.removeFromTop(controlRowHeight);
     placeControl(effectsRow, 0, 10, bitcrushDepthLabel, bitcrushDepthSlider);
     placeControl(effectsRow, 1, 10, bitcrushRateLabel, bitcrushRateSlider);
     placeControl(effectsRow, 2, 10, bitcrushMixLabel, bitcrushMixSlider);
@@ -615,24 +693,36 @@ void BroodyHenAudioProcessorEditor::resized()
     placeControl(effectsRow, 7, 10, chorusDepthLabel, chorusDepthSlider);
     placeControl(effectsRow, 8, 10, chorusDetuneLabel, chorusDetuneSlider);
     placeControl(effectsRow, 9, 10, chorusMixLabel, chorusMixSlider);
+    constexpr int perfectSquareToggleWidth = 190;
     constexpr int chorusToggleWidth = 190;
     constexpr int monoToggleWidth = 125;
     constexpr int mpeToggleWidth = 125;
     constexpr int aftertouchToggleWidth = 200;
     constexpr int toggleGap = 24;
-    constexpr int toggleRowWidth = chorusToggleWidth + monoToggleWidth
-        + mpeToggleWidth + aftertouchToggleWidth + 3 * toggleGap;
+    constexpr int toggleRowWidth = perfectSquareToggleWidth + chorusToggleWidth
+        + monoToggleWidth + mpeToggleWidth + aftertouchToggleWidth + 4 * toggleGap;
     auto toggleX = (logicalWidth - toggleRowWidth) / 2;
+    perfectSquareButton.setBounds(
+        scaledBounds({ toggleX, controlModeToggleRowTop,
+                       perfectSquareToggleWidth, toggleRowHeight }));
+    toggleX += perfectSquareToggleWidth + toggleGap;
     chorusBeforeEffectsButton.setBounds(
-        scaledBounds({ toggleX, 868, chorusToggleWidth, 28 }));
+        scaledBounds({ toggleX, controlModeToggleRowTop,
+                       chorusToggleWidth, toggleRowHeight }));
     toggleX += chorusToggleWidth + toggleGap;
-    monoModeButton.setBounds(scaledBounds({ toggleX, 868, monoToggleWidth, 28 }));
+    monoModeButton.setBounds(
+        scaledBounds({ toggleX, controlModeToggleRowTop,
+                       monoToggleWidth, toggleRowHeight }));
     toggleX += monoToggleWidth + toggleGap;
-    mpeModeButton.setBounds(scaledBounds({ toggleX, 868, mpeToggleWidth, 28 }));
+    mpeModeButton.setBounds(
+        scaledBounds({ toggleX, controlModeToggleRowTop,
+                       mpeToggleWidth, toggleRowHeight }));
     toggleX += mpeToggleWidth + toggleGap;
     aftertouchToModWheelButton.setBounds(
-        scaledBounds({ toggleX, 868, aftertouchToggleWidth, 28 }));
-    const auto keyboardBounds = scaledBounds({ 0, 910, logicalWidth, 60 });
+        scaledBounds({ toggleX, controlModeToggleRowTop,
+                       aftertouchToggleWidth, toggleRowHeight }));
+    const auto keyboardBounds = scaledBounds(
+        { 0, keyboardRowTop, logicalWidth, keyboardRowHeight });
     keyboard.setBounds(0, keyboardBounds.getY(), getWidth(),
                        getHeight() - keyboardBounds.getY());
 }

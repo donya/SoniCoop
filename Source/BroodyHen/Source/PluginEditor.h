@@ -102,7 +102,7 @@ private:
     juce::Label fineTuneLabel, pulseWidthLabel, pitchRandomizationLabel, edgeRoundingLabel;
     juce::Label riseSlantLabel, fallSlantLabel, polyGlideLabel;
     juce::Label bendDepthLabel, modDepthLabel;
-    juce::Label subHarmonicsLabel, subOctaveLabel, subTwoOctavesLabel;
+    juce::Label subOctaveLabel, subTwoOctavesLabel;
     juce::Label subOctavePhaseLabel, subTwoOctavesPhaseLabel;
     juce::Label masterVolumeLabel;
     juce::Label bitcrushDepthLabel, bitcrushRateLabel, bitcrushMixLabel;
@@ -120,9 +120,12 @@ private:
     SvgRotarySlider chorusRateSlider, chorusDepthSlider, chorusDetuneSlider, chorusMixSlider;
     juce::TextButton loadPatchButton { "LOAD PATCH" };
     juce::TextButton savePatchButton { "SAVE PATCH" };
-    juce::TextButton randomizeButton { "RANDOMIZE" };
+    juce::TextButton randomizeAllButton { "RANDOMIZE ALL" };
+    juce::TextButton randomizeOscButton { "RANDOMIZE OSC" };
+    juce::TextButton randomizeEffectsButton { "RANDOMIZE EFFECTS" };
     juce::TextButton allNotesOffButton { "ALL NOTES OFF" };
     TickBoxLookAndFeel tickBoxLookAndFeel;
+    juce::ToggleButton perfectSquareButton { "PERFECT SQUARE SUBS" };
     juce::ToggleButton monoModeButton { "MONO MODE" };
     juce::ToggleButton chorusBeforeEffectsButton { "CHORUS BEFORE FX" };
     juce::ToggleButton mpeModeButton { "MPE MODE" };
@@ -164,6 +167,7 @@ private:
     std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> chorusDepthAttachment;
     std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> chorusDetuneAttachment;
     std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> chorusMixAttachment;
+    std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> perfectSquareAttachment;
     std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> monoModeAttachment;
     std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> chorusBeforeEffectsAttachment;
     std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> mpeModeAttachment;

@@ -10,6 +10,13 @@
 class BroodyHenAudioProcessor : public juce::AudioProcessor
 {
 public:
+    enum class RandomizationScope
+    {
+        all,
+        oscillator,
+        effects
+    };
+
     BroodyHenAudioProcessor();
     ~BroodyHenAudioProcessor() override;
 
@@ -43,7 +50,7 @@ public:
 
     bool savePatch(const juce::File& file, juce::String& errorMessage);
     bool loadPatch(const juce::File& file, juce::String& errorMessage);
-    void randomizeParameters();
+    void randomizeParameters(RandomizationScope scope);
     void stopAllNotes() noexcept;
     bool consumeMidiActivity() noexcept;
     void enqueueKeyboardMidiMessage(const juce::MidiMessage& message);

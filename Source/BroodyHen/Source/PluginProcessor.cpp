@@ -39,13 +39,13 @@ juce::AudioProcessorValueTreeState::ParameterLayout BroodyHenAudioProcessor::cre
 {
     juce::AudioProcessorValueTreeState::ParameterLayout layout;
     layout.add(std::make_unique<juce::AudioParameterFloat>(
-        "attack", "Attack", juce::NormalisableRange<float>(0.0005f, 5.0f, 0.0005f), 0.05f));
+        "attack", "Attack", juce::NormalisableRange<float>(0.0005f, 1.5f, 0.0005f), 0.05f));
     layout.add(std::make_unique<juce::AudioParameterFloat>(
-        "decay", "Decay", juce::NormalisableRange<float>(0.001f, 5.0f, 0.001f), 0.1f));
+        "decay", "Decay", juce::NormalisableRange<float>(0.001f, 1.0f, 0.001f), 0.1f));
     layout.add(std::make_unique<juce::AudioParameterFloat>(
         "sustain", "Sustain", juce::NormalisableRange<float>(0.0f, 1.0f, 0.001f), 0.8f));
     layout.add(std::make_unique<juce::AudioParameterFloat>(
-        "release", "Release", juce::NormalisableRange<float>(0.001f, 10.0f, 0.001f), 0.5f));
+        "release", "Release", juce::NormalisableRange<float>(0.001f, 5.0f, 0.001f), 0.5f));
     layout.add(std::make_unique<juce::AudioParameterFloat>(
         "fineTune", "Fine Tune", juce::NormalisableRange<float>(-100.0f, 100.0f, 0.1f), 0.0f));
     layout.add(std::make_unique<juce::AudioParameterFloat>(
@@ -69,6 +69,8 @@ juce::AudioProcessorValueTreeState::ParameterLayout BroodyHenAudioProcessor::cre
     layout.add(std::make_unique<juce::AudioParameterFloat>(
         "subTwoOctavesLevel", "Subharmonic Two Octaves",
         juce::NormalisableRange<float>(0.0f, 100.0f, 0.1f), 15.0f));
+    layout.add(std::make_unique<juce::AudioParameterBool>(
+        "perfectSquare", "Perfect Square", true));
     layout.add(std::make_unique<juce::AudioParameterFloat>(
         "subOctavePhase", "Subharmonic One Octave Phase",
         juce::NormalisableRange<float>(0.0f, 360.0f, 0.1f), 0.0f));
@@ -636,10 +638,42 @@ void BroodyHenAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juc
         std::min(requestedEdgeWidth, maxEdgeWidth), std::abs(riseSlant) * maxEdgeWidth);
     const double fallEdgeWidth = std::max(
         std::min(requestedEdgeWidth, maxEdgeWidth), std::abs(fallSlant) * maxEdgeWidth);
-    const auto renderRange = [this, &buffer, numChannels, pulseWidth, pi,
+    const auto waveformAtPhase = [
+        pulseWidth, pi, riseSlant, fallSlant, riseEdgeWidth, fallEdgeWidth](double phase)
+    {
+        const double cyclePhase = phase / (2.0 * pi);
+        double wave = cyclePhase < pulseWidth ? 1.0 : -1.0;
+        if (riseEdgeWidth > 0.0)
+        {
+            const double halfRiseEdgeWidth = riseEdgeWidth * 0.5;
+            if (cyclePhase < halfRiseEdgeWidth || cyclePhase > 1.0 - halfRiseEdgeWidth)
+            {
+                const double distanceFromRise = cyclePhase < 0.5
+                    ? cyclePhase : cyclePhase - 1.0;
+                const double proportion = juce::jlimit(
+                    0.0, 1.0, (distanceFromRise + halfRiseEdgeWidth) / riseEdgeWidth);
+                wave = -1.0 + 2.0 * applyEdgeSlant(proportion, riseSlant);
+            }
+        }
+        if (fallEdgeWidth > 0.0)
+        {
+            const double halfFallEdgeWidth = fallEdgeWidth * 0.5;
+            if (cyclePhase >= pulseWidth - halfFallEdgeWidth
+                && cyclePhase <= pulseWidth + halfFallEdgeWidth)
+            {
+                const double proportion = juce::jlimit(
+                    0.0, 1.0, (cyclePhase - pulseWidth + halfFallEdgeWidth) / fallEdgeWidth);
+                wave = 1.0 - 2.0 * applyEdgeSlant(proportion, fallSlant);
+            }
+        }
+        return wave;
+    };
+    const bool perfectSquare =
+        parameters.getRawParameterValue("perfectSquare")->load() > 0.5f;
+    const auto renderRange = [this, &buffer, &waveformAtPhase, numChannels, pi,
                               bendDepthSemitones, modDepthSemitones, subOctaveLevel,
-                              subTwoOctavesLevel, riseSlant, fallSlant, riseEdgeWidth,
-                              fallEdgeWidth, mpeMode, aftertouchToModWheel](
+                              subTwoOctavesLevel, perfectSquare, mpeMode,
+                              aftertouchToModWheel](
                                  int firstSample, int endSample)
     {
         const auto lowerMpeZone = mpeZoneLayout.getLowerZone();
@@ -727,34 +761,13 @@ void BroodyHenAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juc
                 if (voice.subTwoOctavesPhase >= 2.0 * pi)
                     voice.subTwoOctavesPhase = std::fmod(voice.subTwoOctavesPhase, 2.0 * pi);
 
-                const double cyclePhase = voice.phase / (2.0 * pi);
-                double wave = cyclePhase < pulseWidth ? 1.0 : -1.0;
-                if (riseEdgeWidth > 0.0)
-                {
-                    const double halfRiseEdgeWidth = riseEdgeWidth * 0.5;
-                    if (cyclePhase < halfRiseEdgeWidth || cyclePhase > 1.0 - halfRiseEdgeWidth)
-                    {
-                        const double distanceFromRise = cyclePhase < 0.5
-                            ? cyclePhase : cyclePhase - 1.0;
-                        const double proportion = juce::jlimit(
-                            0.0, 1.0, (distanceFromRise + halfRiseEdgeWidth) / riseEdgeWidth);
-                        wave = -1.0 + 2.0 * applyEdgeSlant(proportion, riseSlant);
-                    }
-                }
-                if (fallEdgeWidth > 0.0)
-                {
-                    const double halfFallEdgeWidth = fallEdgeWidth * 0.5;
-                    if (cyclePhase >= pulseWidth - halfFallEdgeWidth
-                        && cyclePhase <= pulseWidth + halfFallEdgeWidth)
-                    {
-                        const double proportion = juce::jlimit(
-                            0.0, 1.0, (cyclePhase - pulseWidth + halfFallEdgeWidth) / fallEdgeWidth);
-                        wave = 1.0 - 2.0 * applyEdgeSlant(proportion, fallSlant);
-                    }
-                }
-
-                const auto subOctave = voice.subOctavePhase < pi ? 1.0 : -1.0;
-                const auto subTwoOctaves = voice.subTwoOctavesPhase < pi ? 1.0 : -1.0;
+                const auto wave = waveformAtPhase(voice.phase);
+                const auto subOctave = perfectSquare
+                    ? (voice.subOctavePhase < pi ? 1.0 : -1.0)
+                    : waveformAtPhase(voice.subOctavePhase);
+                const auto subTwoOctaves = perfectSquare
+                    ? (voice.subTwoOctavesPhase < pi ? 1.0 : -1.0)
+                    : waveformAtPhase(voice.subTwoOctavesPhase);
                 const auto voiceSample = wave + subOctave * subOctaveLevel
                     + subTwoOctaves * subTwoOctavesLevel;
                 mixedSample += voiceSample * 0.2 * voice.envelope.getNextSample()
@@ -915,14 +928,42 @@ bool BroodyHenAudioProcessor::loadPatch(const juce::File& file, juce::String& er
     return true;
 }
 
-void BroodyHenAudioProcessor::randomizeParameters()
+void BroodyHenAudioProcessor::randomizeParameters(RandomizationScope scope)
 {
     juce::Random randomizer;
-    const auto* masterVolumeParameter = parameters.getParameter("masterVolume");
-    for (auto* parameter : getParameters())
-        if (auto* rangedParameter = dynamic_cast<juce::RangedAudioParameter*>(parameter))
-            if (rangedParameter != masterVolumeParameter)
-                rangedParameter->setValueNotifyingHost(randomizer.nextFloat());
+    if (scope == RandomizationScope::all)
+    {
+        const auto* masterVolumeParameter = parameters.getParameter("masterVolume");
+        for (auto* parameter : getParameters())
+            if (auto* rangedParameter = dynamic_cast<juce::RangedAudioParameter*>(parameter))
+                if (rangedParameter != masterVolumeParameter)
+                    rangedParameter->setValueNotifyingHost(randomizer.nextFloat());
+        return;
+    }
+
+    static constexpr std::array<const char*, 9> oscillatorParameterIDs = {
+        "pulseWidth", "edgeRounding", "riseSlant", "fallSlant",
+        "subOctaveLevel", "subTwoOctavesLevel", "perfectSquare",
+        "subOctavePhase", "subTwoOctavesPhase"
+    };
+    static constexpr std::array<const char*, 11> effectParameterIDs = {
+        "bitcrushDepth", "bitcrushRate", "bitcrushMix",
+        "fuzzDrive", "fuzzBias", "fuzzMix",
+        "chorusRate", "chorusDepth", "chorusDetune", "chorusMix",
+        "chorusBeforeEffects"
+    };
+
+    const auto randomizeParameterIDs = [this, &randomizer](const auto& parameterIDs)
+    {
+        for (const auto* parameterID : parameterIDs)
+            if (auto* parameter = parameters.getParameter(parameterID))
+                parameter->setValueNotifyingHost(randomizer.nextFloat());
+    };
+
+    if (scope == RandomizationScope::oscillator)
+        randomizeParameterIDs(oscillatorParameterIDs);
+    else if (scope == RandomizationScope::effects)
+        randomizeParameterIDs(effectParameterIDs);
 }
 
 juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter()
