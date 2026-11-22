@@ -276,6 +276,8 @@ void PluckyAudioProcessor::prepareToPlay(double sampleRate, int samplesPerBlock)
     voiceMixGain.reset(sampleRate, 0.05);
     voiceMixGain.setCurrentAndTargetValue(1.0f);
     peakActiveVoiceCount = 0;
+    pitchBendValues.fill(0.0f);
+    modWheelValues.fill(0.0f);
 
     for (auto& voice : voices)
         voice = Voice {};
