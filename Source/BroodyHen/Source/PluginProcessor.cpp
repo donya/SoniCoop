@@ -7,6 +7,7 @@
 namespace
 {
     constexpr double minimumRetriggerGlideMilliseconds = 5.0;
+    constexpr double velocityTransitionMilliseconds = 5.0;
     constexpr double vibratoRateHz = 5.0;
 
     double applyEdgeSlant(double position, double slant)
@@ -224,6 +225,8 @@ void BroodyHenAudioProcessor::prepareToPlay(double newSampleRate, int samplesPer
     {
         voice = Voice {};
         voice.envelope.setSampleRate(sampleRate);
+        voice.velocity.reset(sampleRate, velocityTransitionMilliseconds / 1000.0);
+        voice.velocity.setCurrentAndTargetValue(0.0f);
     }
 
     heldNotes = {};
@@ -352,8 +355,9 @@ void BroodyHenAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juc
                                 Voice& voice, const HeldNote& note,
                                 double glideTimeMilliseconds, bool retriggerEnvelope)
     {
+        const bool voiceWasActive = voice.envelope.isActive();
         const bool preserveOscillatorPhase =
-            voice.envelope.isActive() && voice.frequency > 0.0;
+            voiceWasActive && voice.frequency > 0.0;
         const bool canGlide = glideTimeMilliseconds > 0.0 && voice.frequency > 0.0;
         if (! preserveOscillatorPhase)
         {
@@ -367,7 +371,10 @@ void BroodyHenAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juc
         voice.channel = note.channel;
         voice.order = note.order;
         voice.held = true;
-        voice.velocity = note.velocity;
+        if (voiceWasActive)
+            voice.velocity.setTargetValue(note.velocity);
+        else
+            voice.velocity.setCurrentAndTargetValue(note.velocity);
         voice.targetFrequency = note.frequency;
 
         if (canGlide)
@@ -771,7 +778,7 @@ void BroodyHenAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juc
                 const auto voiceSample = wave + subOctave * subOctaveLevel
                     + subTwoOctaves * subTwoOctavesLevel;
                 mixedSample += voiceSample * 0.2 * voice.envelope.getNextSample()
-                    * voice.velocity;
+                    * voice.velocity.getNextValue();
             }
 
             peakActiveVoiceCount = activeVoiceCount == 0

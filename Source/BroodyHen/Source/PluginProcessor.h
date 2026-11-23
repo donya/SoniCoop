@@ -70,7 +70,7 @@ private:
         double glideRatio = 1.0;
         double vibratoPhase = 0.0;
         int glideSamplesRemaining = 0;
-        float velocity = 1.0f;
+        juce::SmoothedValue<float> velocity;
         int note = -1;
         int channel = 1;
         bool held = false;

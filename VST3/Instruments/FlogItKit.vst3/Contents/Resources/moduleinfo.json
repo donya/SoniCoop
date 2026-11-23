@@ -1,0 +1,48 @@
+{
+  "Name": "FlogItKit",
+  "Version": "1.0.0",
+  "Factory Info": {
+    "Vendor": "Donya Quick",
+    "URL": "www.yourcompany.com",
+    "E-Mail": "",
+    "Flags": {
+      "Unicode": true,
+      "Classes Discardable": false,
+      "Component Non Discardable": false,
+    },
+  },
+  "Classes": [
+    {
+      "CID": "ABCDEF019182FAEB446E516B466C4B74",
+      "Category": "Audio Module Class",
+      "Name": "FlogItKit",
+      "Vendor": "Donya Quick",
+      "Version": "1.0.0",
+      "SDKVersion": "VST 3.8.0",
+      "Sub Categories": [
+        "Instrument",
+        "Synth",
+      ],
+      "Class Flags": 2,
+      "Cardinality": 2147483647,
+      "Snapshots": [
+      ],
+    },
+    {
+      "CID": "ABCDEF011234ABCD446E516B466C4B74",
+      "Category": "Component Controller Class",
+      "Name": "FlogItKit",
+      "Vendor": "Donya Quick",
+      "Version": "1.0.0",
+      "SDKVersion": "VST 3.8.0",
+      "Sub Categories": [
+        "Instrument",
+        "Synth",
+      ],
+      "Class Flags": 2,
+      "Cardinality": 2147483647,
+      "Snapshots": [
+      ],
+    },
+  ],
+}

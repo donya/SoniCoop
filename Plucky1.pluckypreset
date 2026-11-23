@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<Parameters>
+  <PARAM id="attack" value="0.001000000047497451"/>
+  <PARAM id="decay" value="0.03700000047683716"/>
+  <PARAM id="masterVolume" value="94.5"/>
+  <PARAM id="release" value="0.8320000171661377"/>
+  <PARAM id="sustain" value="0.8880000710487366"/>
+  <PARAM id="sustainDecayShape" value="0.4399999976158142"/>
+  <PARAM id="sustainDecayTime" value="5.62999963760376"/>
+  <PARAM id="sawPhase" value="119.7000045776367"/>
+  <PARAM id="sawShape" value="0.5"/>
+  <PARAM id="sawVolume"/>
+  <PARAM id="sinePhase" value="142.6000061035156"/>
+  <PARAM id="sineVolume" value="100.0"/>
+  <PARAM id="squarePhase" value="74.30000305175781"/>
+  <PARAM id="squarePwm" value="0.7550000548362732"/>
+  <PARAM id="squareVolume" value="100.0"/>
+  <PARAM id="sawEndVolume" value="0.0"/>
+  <PARAM id="sawStartVolume" value="72.80000305175781"/>
+  <PARAM id="sawVolumeTime" value="0.4099999666213989"/>
+  <PARAM id="sineEndVolume" value="28.30000114440918"/>
+  <PARAM id="sineStartVolume" value="72.30000305175781"/>
+  <PARAM id="sineVolumeTime" value="2.25"/>
+  <PARAM id="squareEndVolume" value="0.0"/>
+  <PARAM id="squareStartVolume" value="18.0"/>
+  <PARAM id="squareVolumeTime" value="0.01999999955296516"/>
+  <PARAM id="bitcrushDepth" value="10.0"/>
+  <PARAM id="bitcrushMix" value="0.0"/>
+  <PARAM id="bitcrushRate" value="31.0"/>
+  <PARAM id="chorusBeforeEffects" value="0.0"/>
+  <PARAM id="chorusDepth" value="1.919999957084656"/>
+  <PARAM id="chorusDetune" value="0.0"/>
+  <PARAM id="chorusMix" value="29.20000076293945"/>
+  <PARAM id="chorusRate" value="2.329999923706055"/>
+  <PARAM id="fuzzBias" value="-78.40000152587891"/>
+  <PARAM id="fuzzDrive" value="7.200000286102295"/>
+  <PARAM id="fuzzMix" value="0.0"/>
+  <PARAM id="bendDepth" value="2.0"/>
+  <PARAM id="fineTune"/>
+  <PARAM id="glideTime" value="0.0"/>
+  <PARAM id="modDepth"/>
+  <PARAM id="pitchRandomization" value="0.0"/>
+  <PARAM id="subOctaveLevel" value="44.40000152587891"/>
+  <PARAM id="subOctavePhase" value="0.0"/>
+  <PARAM id="subTwoOctavesLevel" value="0.0"/>
+  <PARAM id="subTwoOctavesPhase" value="0.0"/>
+  <PARAM id="sawFineTune" value="0.0"/>
+  <PARAM id="sineFineTune" value="0.0"/>
+  <PARAM id="squareFineTune" value="0.0"/>
+  <PARAM id="sinePhaseDistortion" value="100.0"/>
+</Parameters>
