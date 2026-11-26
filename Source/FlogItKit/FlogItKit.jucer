@@ -25,6 +25,10 @@
             file="../gui_resources/Source/SvgRotarySlider.h"/>
       <FILE id="FlogItKitSvgSliderCpp" name="SvgRotarySlider.cpp" compile="1" resource="0"
             file="../gui_resources/Source/SvgRotarySlider.cpp"/>
+      <FILE id="FlogItKitMidiKeyboardH" name="NeonMidiKeyboard.h" compile="0" resource="0"
+            file="../gui_resources/Source/NeonMidiKeyboard.h"/>
+      <FILE id="FlogItKitMidiKeyboardCpp" name="NeonMidiKeyboard.cpp" compile="1" resource="0"
+            file="../gui_resources/Source/NeonMidiKeyboard.cpp"/>
       <GROUP id="FlogItKitDsp" name="DrumDSP">
         <FILE id="FlogItKitFlogDspH" name="FlogItDSP.h" compile="0" resource="0"
               file="Source/DrumDSP/FlogItDSP.h"/>

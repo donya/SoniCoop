@@ -2,9 +2,11 @@
 
 #include <JuceHeader.h>
 #include "PluginProcessor.h"
+#include "../../gui_resources/Source/NeonMidiKeyboard.h"
 #include "../../gui_resources/Source/SvgRotarySlider.h"
 
-class FlogItKitAudioProcessorEditor : public juce::AudioProcessorEditor
+class FlogItKitAudioProcessorEditor : public juce::AudioProcessorEditor,
+                                      private juce::Timer
 {
 public:
     explicit FlogItKitAudioProcessorEditor(FlogItKitAudioProcessor&);
@@ -13,6 +15,10 @@ public:
     void resized() override;
 
 private:
+    void timerCallback() override;
+    void enforceExclusiveRespondToAllPitches();
+    std::array<bool, NeonMidiKeyboard::numMidiNotes> getHighlightedNotes() const;
+
     class TabLookAndFeel final : public juce::LookAndFeel_V4
     {
     public:
@@ -27,6 +33,7 @@ private:
     juce::TextButton loadTabPresetButton { "LOAD TAB" };
     juce::TextButton saveTabPresetButton { "SAVE TAB" };
     juce::TextButton allNotesOffButton { "ALL NOTES OFF" };
+    NeonMidiKeyboard keyboard;
     juce::Typeface::Ptr titleTypeface;
     TabLookAndFeel tabLookAndFeel;
     std::unique_ptr<juce::FileChooser> presetFileChooser;

@@ -78,7 +78,7 @@ namespace
             }
 
             label.setText(spec.name, juce::dontSendNotification);
-            label.setFont(juce::Font(juce::FontOptions(12.0f)));
+            label.setFont(juce::Font(juce::FontOptions(10.5f)));
             label.setJustificationType(juce::Justification::centred);
             label.setColour(juce::Label::textColourId, textColour);
             addAndMakeVisible(label);
@@ -86,7 +86,7 @@ namespace
             slider.setSliderStyle(type == ControlType::linear
                 ? juce::Slider::LinearHorizontal
                 : juce::Slider::RotaryHorizontalVerticalDrag);
-            slider.setTextBoxStyle(juce::Slider::TextBoxBelow, false, 72, 18);
+            slider.setTextBoxStyle(juce::Slider::TextBoxBelow, false, 68, 16);
             slider.setColour(juce::Slider::textBoxTextColourId, textColour);
             slider.setColour(juce::Slider::textBoxBackgroundColourId, panelColour);
             slider.setColour(juce::Slider::rotarySliderFillColourId, colour);
@@ -115,12 +115,12 @@ namespace
         {
             if (type == ControlType::toggle)
             {
-                toggle.setBounds(getLocalBounds().reduced(12, 24));
+                toggle.setBounds(getLocalBounds().reduced(8, 18));
                 return;
             }
 
-            label.setBounds(4, 0, getWidth() - 8, 24);
-            slider.setBounds(8, 24, getWidth() - 16, getHeight() - 28);
+            label.setBounds(2, 0, getWidth() - 4, 18);
+            slider.setBounds(4, 18, getWidth() - 8, getHeight() - 20);
         }
 
     private:
@@ -142,7 +142,7 @@ namespace
                     int controlsPerRow, bool midiGroup,
                     const juce::String& knobSvg, const juce::String& scaleSvg)
             : columns(controlsPerRow),
-              rowHeight(midiGroup ? 96 : 132)
+              rowHeight(midiGroup ? 76 : 104)
         {
             controls.reserve(specs.size());
             for (const auto& spec : specs)
@@ -167,8 +167,8 @@ namespace
             {
                 const auto column = static_cast<int>(index % columns);
                 const auto row = static_cast<int>(index / columns);
-                controls[index]->setBounds(column * cellWidth + 4,
-                    row * rowHeight + 4, cellWidth - 8, rowHeight - 8);
+                controls[index]->setBounds(column * cellWidth + 2,
+                    row * rowHeight + 2, cellWidth - 4, rowHeight - 4);
             }
         }
 
@@ -195,23 +195,23 @@ namespace
         void paint(juce::Graphics& graphics) override
         {
             graphics.setColour(panelColour);
-            graphics.fillRoundedRectangle(getLocalBounds().toFloat(), 10.0f);
+            graphics.fillRoundedRectangle(getLocalBounds().toFloat(), 8.0f);
             graphics.setColour(colour.withAlpha(0.8f));
-            graphics.drawRoundedRectangle(getLocalBounds().toFloat(), 10.0f, 1.2f);
+            graphics.drawRoundedRectangle(getLocalBounds().toFloat(), 8.0f, 1.0f);
             graphics.setColour(colour);
-            graphics.setFont(juce::FontOptions(13.0f, juce::Font::bold));
-            graphics.drawText(title, 14, 8, getWidth() - 28, 22,
+            graphics.setFont(juce::FontOptions(11.0f, juce::Font::bold));
+            graphics.drawText(title, 10, 5, getWidth() - 20, 18,
                               juce::Justification::centredLeft);
         }
 
         void resized() override
         {
-            grid.setBounds(10, 34, getWidth() - 20, grid.getRequiredHeight());
+            grid.setBounds(8, 28, getWidth() - 16, grid.getRequiredHeight());
         }
 
         int getRequiredHeight() const
         {
-            return grid.getRequiredHeight() + 44;
+            return grid.getRequiredHeight() + 36;
         }
 
     private:
@@ -253,7 +253,7 @@ namespace
             if (groupPanels.empty())
                 return;
 
-            constexpr int gap = 12;
+            constexpr int gap = 8;
             const auto mainGroupCount = static_cast<int>(groupPanels.size()) - 1;
             const auto width = getWidth() - 2 * gap;
             const auto panelWidth = (width - (mainGroupCount - 1) * gap)
@@ -286,7 +286,7 @@ namespace
             : contents(state, groups, knobSvg, scaleSvg)
         {
             viewport.setViewedComponent(&contents, false);
-            viewport.setScrollBarsShown(true, false);
+            viewport.setScrollBarsShown(false, false);
             viewport.setScrollBarThickness(12);
             addAndMakeVisible(viewport);
         }
@@ -298,7 +298,7 @@ namespace
 
         void resized() override
         {
-            viewport.setBounds(getLocalBounds().reduced(8));
+            viewport.setBounds(getLocalBounds().reduced(6));
             contents.setSize(viewport.getWidth(),
                              juce::jmax(viewport.getHeight(),
                                         contents.getRequiredHeight()));
@@ -524,7 +524,7 @@ FlogItKitAudioProcessorEditor::FlogItKitAudioProcessorEditor(
         reinterpret_cast<const char*>(BinaryData::knob_scale_fixed_svg),
         BinaryData::knob_scale_fixed_svgSize);
 
-    setSize(1500, 900);
+    setSize(1100, 780);
     tabs.setLookAndFeel(&tabLookAndFeel);
     tabs.setTabBarDepth(38);
     tabs.setColour(juce::TabbedComponent::backgroundColourId, backgroundColour);
@@ -533,13 +533,13 @@ FlogItKitAudioProcessorEditor::FlogItKitAudioProcessorEditor(
     tabs.setColour(juce::TabbedButtonBar::frontTextColourId, textColour);
     tabs.setColour(juce::TabbedButtonBar::tabOutlineColourId, panelColour);
     tabs.setColour(juce::TabbedButtonBar::frontOutlineColourId, kickPitchColour);
-    tabs.addTab("KICK", kickPitchColour, new InstrumentTab(
+    tabs.addTab("FlogIt", kickPitchColour, new InstrumentTab(
         audioProcessor.parameters, kickGroups, knobSvg, scaleSvg), true);
-    tabs.addTab("SNARE", snareBodyColour, new InstrumentTab(
+    tabs.addTab("PeckIt", snareBodyColour, new InstrumentTab(
         audioProcessor.parameters, snareGroups, knobSvg, scaleSvg), true);
-    tabs.addTab("HI-HAT", hatNoiseColour, new InstrumentTab(
+    tabs.addTab("FlapIt", hatNoiseColour, new InstrumentTab(
         audioProcessor.parameters, hatGroups, knobSvg, scaleSvg), true);
-    tabs.addTab("CYMBAL", cymbalResonatorColour, new InstrumentTab(
+    tabs.addTab("SmashIt", cymbalResonatorColour, new InstrumentTab(
         audioProcessor.parameters, cymbalGroups, knobSvg, scaleSvg), true);
     addAndMakeVisible(tabs);
 
@@ -567,11 +567,92 @@ FlogItKitAudioProcessorEditor::FlogItKitAudioProcessorEditor(
     allNotesOffButton.setColour(juce::TextButton::textColourOnId, textColour);
     allNotesOffButton.onClick = [this] { audioProcessor.stopAllNotes(); };
     addAndMakeVisible(allNotesOffButton);
+
+    keyboard.setKeyColours(juce::Colour(0xff0d3545), juce::Colour(0xff102753),
+                           juce::Colour(0xffffb45f), juce::Colour(0xff007f99),
+                           juce::Colour(0xff23468f));
+    keyboard.setMidiMessageCallback([this](const juce::MidiMessage& message)
+    {
+        audioProcessor.enqueueKeyboardMidiMessage(message);
+    });
+    addAndMakeVisible(keyboard);
+    startTimerHz(20);
 }
 
 FlogItKitAudioProcessorEditor::~FlogItKitAudioProcessorEditor()
 {
+    stopTimer();
     tabs.setLookAndFeel(nullptr);
+}
+
+void FlogItKitAudioProcessorEditor::timerCallback()
+{
+    enforceExclusiveRespondToAllPitches();
+    keyboard.setActiveNotes(audioProcessor.getActiveMidiNotes());
+    keyboard.setHighlightedNotes(getHighlightedNotes());
+}
+
+void FlogItKitAudioProcessorEditor::enforceExclusiveRespondToAllPitches()
+{
+    constexpr std::array<const char*, 4> parameterIds {
+        "kickRespondToAllPitches", "snareRespondToAllPitches",
+        "hatRespondToAllPitches", "cymbalRespondToAllPitches"
+    };
+
+    auto activeIndex = -1;
+    for (size_t index = 0; index < parameterIds.size(); ++index)
+    {
+        if (audioProcessor.parameters.getRawParameterValue(parameterIds[index])->load() > 0.5f)
+        {
+            activeIndex = static_cast<int>(index);
+            break;
+        }
+    }
+
+    if (activeIndex < 0)
+        return;
+
+    for (size_t index = 0; index < parameterIds.size(); ++index)
+        if (static_cast<int>(index) != activeIndex)
+            audioProcessor.parameters.getParameter(parameterIds[index])
+                ->setValueNotifyingHost(0.0f);
+}
+
+std::array<bool, NeonMidiKeyboard::numMidiNotes>
+FlogItKitAudioProcessorEditor::getHighlightedNotes() const
+{
+    std::array<bool, NeonMidiKeyboard::numMidiNotes> highlighted {};
+    constexpr std::array<const char*, 4> respondParameterIds {
+        "kickRespondToAllPitches", "snareRespondToAllPitches",
+        "hatRespondToAllPitches", "cymbalRespondToAllPitches"
+    };
+
+    for (const auto* parameterId : respondParameterIds)
+        if (audioProcessor.parameters.getRawParameterValue(parameterId)->load() > 0.5f)
+            return highlighted;
+
+    constexpr std::array<const char*, 4> triggerParameterIds {
+        "kickTriggerPitch", "snareTriggerPitch",
+        "hatClosedTriggerPitch", "cymbalTriggerPitch"
+    };
+    const auto addPitch = [&highlighted, this](const char* parameterId)
+    {
+        const auto pitch = juce::jlimit(
+            0, NeonMidiKeyboard::numMidiNotes - 1,
+            static_cast<int>(audioProcessor.parameters
+                .getRawParameterValue(parameterId)->load()));
+        highlighted[static_cast<size_t>(pitch)] = true;
+    };
+
+    for (const auto* parameterId : triggerParameterIds)
+        addPitch(parameterId);
+
+    const auto openHatPitch = juce::jlimit(
+        0, NeonMidiKeyboard::numMidiNotes - 1,
+        static_cast<int>(audioProcessor.parameters
+            .getRawParameterValue("hatOpenTriggerPitch")->load()));
+    highlighted[static_cast<size_t>(openHatPitch)] = true;
+    return highlighted;
 }
 
 void FlogItKitAudioProcessorEditor::choosePreset(bool save, bool currentTab)
@@ -723,5 +804,9 @@ void FlogItKitAudioProcessorEditor::resized()
     savePresetButton.setBounds(buttonX, 18, buttonWidth, 30);
     buttonX -= buttonGap + buttonWidth;
     loadPresetButton.setBounds(buttonX, 18, buttonWidth, 30);
-    tabs.setBounds(20, 70, getWidth() - 40, getHeight() - 88);
+    constexpr int keyboardHeight = 52;
+    constexpr int keyboardBottomMargin = 12;
+    const auto keyboardY = getHeight() - keyboardHeight - keyboardBottomMargin;
+    tabs.setBounds(16, 70, getWidth() - 32, keyboardY - 70 - 8);
+    keyboard.setBounds(20, keyboardY, getWidth() - 40, keyboardHeight);
 }

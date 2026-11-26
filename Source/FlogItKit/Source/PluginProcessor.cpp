@@ -173,6 +173,11 @@ void FlogItKitAudioProcessor::prepareToPlay(double sampleRate, int samplesPerBlo
     instrumentBuffer.setSize(2, preparedSamples, false, false, true);
     for (auto& midi : instrumentMidi)
         midi.clear();
+    keyboardMidiCollector.reset(sampleRate);
+    keyboardMidiCollector.ensureStorageAllocated(1024);
+    for (auto& channel : midiNoteCounts)
+        for (auto& noteCount : channel)
+            noteCount.store(0, std::memory_order_relaxed);
     kickDsp.prepare(sampleRate, parameters.getRawParameterValue("kickOutput")->load());
     snareDsp.prepare(sampleRate, parameters.getRawParameterValue("snareOutput")->load());
     hatDsp.prepare(sampleRate, parameters.getRawParameterValue("hatOutput")->load());
@@ -201,6 +206,8 @@ void FlogItKitAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer,
 {
     juce::ScopedNoDenormals noDenormals;
     const auto numSamples = buffer.getNumSamples();
+    if (numSamples > 0)
+        keyboardMidiCollector.removeNextBlockOfMessages(midiMessages, numSamples);
     if (instrumentBuffer.getNumChannels() != buffer.getNumChannels()
         || instrumentBuffer.getNumSamples() != numSamples)
         instrumentBuffer.setSize(buffer.getNumChannels(), numSamples, false, false, true);
@@ -210,6 +217,48 @@ void FlogItKitAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer,
     {
         midi.clear();
         midi.addEvents(midiMessages, 0, numSamples, 0);
+    }
+
+    for (const auto metadata : midiMessages)
+    {
+        const auto& message = metadata.getMessage();
+        const auto channelIndex = message.getChannel() - 1;
+        if (channelIndex < 0 || channelIndex >= static_cast<int>(midiNoteCounts.size()))
+            continue;
+
+        auto& channelNotes = midiNoteCounts[static_cast<size_t>(channelIndex)];
+        if (message.isNoteOn() && message.getFloatVelocity() > 0.0f)
+        {
+            auto& count = channelNotes[static_cast<size_t>(message.getNoteNumber())];
+            count.store(count.load(std::memory_order_relaxed) + 1,
+                       std::memory_order_relaxed);
+        }
+        else if (message.isNoteOff()
+                 || (message.isNoteOn() && message.getFloatVelocity() <= 0.0f))
+        {
+            auto& count = channelNotes[static_cast<size_t>(message.getNoteNumber())];
+            count.store(juce::jmax(0, count.load(std::memory_order_relaxed) - 1),
+                       std::memory_order_relaxed);
+        }
+        else if (message.isAllNotesOff() || message.isAllSoundOff())
+        {
+            for (auto& count : channelNotes)
+                count.store(0, std::memory_order_relaxed);
+        }
+    }
+
+    auto allPitchesInstrument = -1;
+    const std::array<const char*, 4> respondToAllPitchesIds {
+        "kickRespondToAllPitches", "snareRespondToAllPitches",
+        "hatRespondToAllPitches", "cymbalRespondToAllPitches"
+    };
+    for (size_t index = 0; index < respondToAllPitchesIds.size(); ++index)
+    {
+        if (parameters.getRawParameterValue(respondToAllPitchesIds[index])->load() > 0.5f)
+        {
+            allPitchesInstrument = static_cast<int>(index);
+            break;
+        }
     }
 
     const auto mixInstrument = [this, &buffer, numSamples]()
@@ -235,9 +284,17 @@ void FlogItKitAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer,
         parameters.getRawParameterValue("kickHomePitch")->load());
     kick.respondToAllPitches =
         parameters.getRawParameterValue("kickRespondToAllPitches")->load() > 0.5f;
-    kickDsp.process(instrumentBuffer, instrumentMidi[0], kick,
-                    stopKickRequested.exchange(false, std::memory_order_acq_rel));
-    mixInstrument();
+    if (allPitchesInstrument < 0 || allPitchesInstrument == 0)
+    {
+        kickDsp.process(instrumentBuffer, instrumentMidi[0], kick,
+                        stopKickRequested.exchange(false, std::memory_order_acq_rel));
+        mixInstrument();
+    }
+    else
+    {
+        stopKickRequested.store(false, std::memory_order_release);
+        kickDsp.reset();
+    }
 
     drumdsp::PeckItDSP::Parameters snare;
     snare.bodyLevelPercent = parameters.getRawParameterValue("snareBodyLevel")->load();
@@ -277,10 +334,18 @@ void FlogItKitAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer,
         parameters.getRawParameterValue("snareHomePitch")->load());
     snare.respondToAllPitches =
         parameters.getRawParameterValue("snareRespondToAllPitches")->load() > 0.5f;
-    if (stopSnareRequested.exchange(false, std::memory_order_acq_rel))
+    if (allPitchesInstrument < 0 || allPitchesInstrument == 1)
+    {
+        if (stopSnareRequested.exchange(false, std::memory_order_acq_rel))
+            snareDsp.reset();
+        snareDsp.process(instrumentBuffer, instrumentMidi[1], snare);
+        mixInstrument();
+    }
+    else
+    {
+        stopSnareRequested.store(false, std::memory_order_release);
         snareDsp.reset();
-    snareDsp.process(instrumentBuffer, instrumentMidi[1], snare);
-    mixInstrument();
+    }
 
     drumdsp::FlapItDSP::Parameters hats;
     hats.noiseLevelPercent = parameters.getRawParameterValue("hatNoiseLevel")->load();
@@ -297,9 +362,17 @@ void FlogItKitAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer,
         parameters.getRawParameterValue("hatHomePitch")->load());
     hats.respondToAllPitches =
         parameters.getRawParameterValue("hatRespondToAllPitches")->load() > 0.5f;
-    hatDsp.process(instrumentBuffer, instrumentMidi[2], hats,
-                   stopHatsRequested.exchange(false, std::memory_order_acq_rel));
-    mixInstrument();
+    if (allPitchesInstrument < 0 || allPitchesInstrument == 2)
+    {
+        hatDsp.process(instrumentBuffer, instrumentMidi[2], hats,
+                       stopHatsRequested.exchange(false, std::memory_order_acq_rel));
+        mixInstrument();
+    }
+    else
+    {
+        stopHatsRequested.store(false, std::memory_order_release);
+        hatDsp.reset();
+    }
 
     drumdsp::SmashItDSP::Parameters cymbal;
     cymbal.resonatorCount = static_cast<int>(
@@ -339,9 +412,17 @@ void FlogItKitAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer,
         parameters.getRawParameterValue("cymbalHomePitch")->load());
     cymbal.respondToAllPitches =
         parameters.getRawParameterValue("cymbalRespondToAllPitches")->load() > 0.5f;
-    cymbalDsp.process(instrumentBuffer, instrumentMidi[3], cymbal,
-                      stopCymbalRequested.exchange(false, std::memory_order_acq_rel));
-    mixInstrument();
+    if (allPitchesInstrument < 0 || allPitchesInstrument == 3)
+    {
+        cymbalDsp.process(instrumentBuffer, instrumentMidi[3], cymbal,
+                          stopCymbalRequested.exchange(false, std::memory_order_acq_rel));
+        mixInstrument();
+    }
+    else
+    {
+        stopCymbalRequested.store(false, std::memory_order_release);
+        cymbalDsp.reset();
+    }
 
     midiMessages.clear();
 }
@@ -414,6 +495,27 @@ void FlogItKitAudioProcessor::stopAllNotes() noexcept
     stopSnareRequested.store(true, std::memory_order_release);
     stopHatsRequested.store(true, std::memory_order_release);
     stopCymbalRequested.store(true, std::memory_order_release);
+}
+
+void FlogItKitAudioProcessor::enqueueKeyboardMidiMessage(
+    const juce::MidiMessage& message)
+{
+    auto timedMessage = message;
+    timedMessage.setTimeStamp(juce::Time::getMillisecondCounterHiRes() * 0.001);
+    keyboardMidiCollector.addMessageToQueue(timedMessage);
+}
+
+std::array<bool, 128> FlogItKitAudioProcessor::getActiveMidiNotes() const noexcept
+{
+    std::array<bool, 128> activeNotes {};
+    for (size_t note = 0; note < activeNotes.size(); ++note)
+        for (const auto& channel : midiNoteCounts)
+            if (channel[note].load(std::memory_order_relaxed) > 0)
+            {
+                activeNotes[note] = true;
+                break;
+            }
+    return activeNotes;
 }
 
 juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter()

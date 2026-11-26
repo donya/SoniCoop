@@ -1,6 +1,8 @@
 #pragma once
 
 #include <JuceHeader.h>
+#include <array>
+#include <atomic>
 #include "DrumDSP/FlogItDSP.h"
 #include "DrumDSP/PeckItDSP.h"
 #include "DrumDSP/FlapItDSP.h"
@@ -35,6 +37,8 @@ public:
     void getStateInformation(juce::MemoryBlock& destData) override;
     void setStateInformation(const void* data, int sizeInBytes) override;
     void stopAllNotes() noexcept;
+    void enqueueKeyboardMidiMessage(const juce::MidiMessage& message);
+    std::array<bool, 128> getActiveMidiNotes() const noexcept;
 
     juce::AudioProcessorValueTreeState parameters;
 
@@ -51,6 +55,8 @@ private:
     std::atomic<bool> stopSnareRequested { false };
     std::atomic<bool> stopHatsRequested { false };
     std::atomic<bool> stopCymbalRequested { false };
+    juce::MidiMessageCollector keyboardMidiCollector;
+    std::array<std::array<std::atomic<int>, 128>, 16> midiNoteCounts {};
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(FlogItKitAudioProcessor)
 };

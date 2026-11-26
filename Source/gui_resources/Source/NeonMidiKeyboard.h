@@ -26,6 +26,7 @@ public:
     void setKeyColours(juce::Colour naturalKey, juce::Colour accidentalKey,
                        juce::Colour activeKey, juce::Colour naturalOutline,
                        juce::Colour accidentalOutline) noexcept;
+    void setHighlightedNotes(const std::array<bool, numMidiNotes>& highlightedNotes);
 
 private:
     static bool isAccidental(int noteNumber) noexcept;
@@ -38,6 +39,7 @@ private:
 
     std::array<std::array<unsigned char, numMidiNotes>, 16> midiNoteCounts {};
     std::array<bool, numMidiNotes> externallyActiveNotes {};
+    std::array<bool, numMidiNotes> highlightedNotes {};
     MidiMessageCallback midiMessageCallback;
     juce::Colour naturalKeyColour { 0xff172332 };
     juce::Colour accidentalKeyColour { 0xff102753 };

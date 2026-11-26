@@ -21,12 +21,18 @@ void NeonMidiKeyboard::paint(juce::Graphics& graphics)
             bounds.getX() + static_cast<float>(note) * keyWidth,
             bounds.getY(), keyWidth, bounds.getHeight());
         const auto active = isNoteActive(note);
+        const auto baseFill = isAccidental(note) ? accidentalKeyColour : naturalKeyColour;
         const auto fill = active
             ? activeKeyColour
-            : (isAccidental(note) ? accidentalKeyColour : naturalKeyColour);
+            : (highlightedNotes[static_cast<size_t>(note)]
+                ? baseFill.withMultipliedBrightness(1.5f)
+                : baseFill);
         const auto outline = active
             ? activeKeyColour.withMultipliedBrightness(1.2f)
-            : (isAccidental(note) ? accidentalOutlineColour : naturalOutlineColour);
+            : (highlightedNotes[static_cast<size_t>(note)]
+                ? (isAccidental(note) ? accidentalOutlineColour : naturalOutlineColour)
+                    .withMultipliedBrightness(1.5f)
+                : (isAccidental(note) ? accidentalOutlineColour : naturalOutlineColour));
 
         graphics.setColour(fill);
         graphics.fillRect(keyBounds);
@@ -147,6 +153,17 @@ void NeonMidiKeyboard::setKeyColours(
     activeKeyColour = activeKey;
     naturalOutlineColour = naturalOutline;
     accidentalOutlineColour = accidentalOutline;
+    repaint();
+}
+
+void NeonMidiKeyboard::setHighlightedNotes(
+    const std::array<bool, numMidiNotes>& newHighlightedNotes)
+{
+    jassert(juce::MessageManager::getInstance()->isThisTheMessageThread());
+    if (highlightedNotes == newHighlightedNotes)
+        return;
+
+    highlightedNotes = newHighlightedNotes;
     repaint();
 }
 
