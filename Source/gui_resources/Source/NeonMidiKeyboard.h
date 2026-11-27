@@ -26,6 +26,7 @@ public:
     void setKeyColours(juce::Colour naturalKey, juce::Colour accidentalKey,
                        juce::Colour activeKey, juce::Colour naturalOutline,
                        juce::Colour accidentalOutline) noexcept;
+    void setHighlightedKeyColours(juce::Colour key, juce::Colour outline) noexcept;
     void setHighlightedNotes(const std::array<bool, numMidiNotes>& highlightedNotes);
 
 private:
@@ -46,6 +47,8 @@ private:
     juce::Colour activeKeyColour { 0xff00e5ff };
     juce::Colour naturalOutlineColour { 0xff007f99 };
     juce::Colour accidentalOutlineColour { 0xff23468f };
+    juce::Colour highlightedKeyColour { 0xff274f62 };
+    juce::Colour highlightedOutlineColour { 0xff5d9bb2 };
     int outputChannel = 1;
     int mouseNote = -1;
 };

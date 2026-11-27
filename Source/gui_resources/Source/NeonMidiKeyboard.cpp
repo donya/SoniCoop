@@ -25,13 +25,12 @@ void NeonMidiKeyboard::paint(juce::Graphics& graphics)
         const auto fill = active
             ? activeKeyColour
             : (highlightedNotes[static_cast<size_t>(note)]
-                ? baseFill.withMultipliedBrightness(1.5f)
+                ? highlightedKeyColour
                 : baseFill);
         const auto outline = active
             ? activeKeyColour.withMultipliedBrightness(1.2f)
             : (highlightedNotes[static_cast<size_t>(note)]
-                ? (isAccidental(note) ? accidentalOutlineColour : naturalOutlineColour)
-                    .withMultipliedBrightness(1.5f)
+                ? highlightedOutlineColour
                 : (isAccidental(note) ? accidentalOutlineColour : naturalOutlineColour));
 
         graphics.setColour(fill);
@@ -153,6 +152,14 @@ void NeonMidiKeyboard::setKeyColours(
     activeKeyColour = activeKey;
     naturalOutlineColour = naturalOutline;
     accidentalOutlineColour = accidentalOutline;
+    repaint();
+}
+
+void NeonMidiKeyboard::setHighlightedKeyColours(
+    juce::Colour key, juce::Colour outline) noexcept
+{
+    highlightedKeyColour = key;
+    highlightedOutlineColour = outline;
     repaint();
 }
 

@@ -9,6 +9,7 @@ namespace
     const juce::Colour backgroundColour(0xff000000);
     const juce::Colour panelColour(0xff20232c);
     const juce::Colour textColour(0xffe6e8ef);
+    const juce::Colour midiRoutingColour(0xff55c8e8);
     const juce::Colour kickPitchColour(0xff72d6c2);
     const juce::Colour kickBodyColour(0xffffb45f);
     const juce::Colour kickClickColour(0xff9b8cff);
@@ -328,7 +329,7 @@ namespace
             { "kickOutput", "OUTPUT", " %", ControlType::rotary, 1,
               kickOutputColour }
         } },
-        { "MIDI PITCH ROUTING", kickPitchColour, {
+        { "MIDI PITCH ROUTING", midiRoutingColour, {
             { "kickTriggerPitch", "TRIGGER PITCH", "", ControlType::linear, 0 },
             { "kickHomePitch", "HOME PITCH", "", ControlType::linear, 0 },
             { "kickRespondToAllPitches", "RESPOND TO ALL PITCHES", "",
@@ -370,7 +371,7 @@ namespace
             { "snareDrive", "DRIVE", " dB", ControlType::rotary, 1 },
             { "snareOutput", "OUTPUT", " %", ControlType::rotary, 1 }
         } },
-        { "MIDI PITCH ROUTING", snareOutputColour, {
+        { "MIDI PITCH ROUTING", midiRoutingColour, {
             { "snareTriggerPitch", "TRIGGER PITCH", "", ControlType::linear, 0 },
             { "snareHomePitch", "HOME PITCH", "", ControlType::linear, 0 },
             { "snareRespondToAllPitches", "RESPOND TO ALL PITCHES", "",
@@ -391,7 +392,7 @@ namespace
             { "hatDrive", "DRIVE", " dB", ControlType::rotary, 1 },
             { "hatOutput", "OUTPUT", " %", ControlType::rotary, 1 }
         } },
-        { "MIDI PITCH ROUTING", hatPitchColour, {
+        { "MIDI PITCH ROUTING", midiRoutingColour, {
             { "hatClosedTriggerPitch", "CLOSED HAT PITCH", "",
               ControlType::linear, 0 },
             { "hatOpenTriggerPitch", "OPEN HAT PITCH", "",
@@ -436,7 +437,7 @@ namespace
             { "cymbalOutput", "OUTPUT", " %", ControlType::rotary, 1,
               cymbalControlColour }
         } },
-        { "MIDI PITCH ROUTING", cymbalResonatorColour, {
+        { "MIDI PITCH ROUTING", midiRoutingColour, {
             { "cymbalTriggerPitch", "TRIGGER PITCH", "", ControlType::linear, 0 },
             { "cymbalHomePitch", "HOME PITCH", "", ControlType::linear, 0 },
             { "cymbalRespondToAllPitches", "RESPOND TO ALL PITCHES", "",
@@ -571,6 +572,8 @@ FlogItKitAudioProcessorEditor::FlogItKitAudioProcessorEditor(
     keyboard.setKeyColours(juce::Colour(0xff0d3545), juce::Colour(0xff102753),
                            juce::Colour(0xffffb45f), juce::Colour(0xff007f99),
                            juce::Colour(0xff23468f));
+    keyboard.setHighlightedKeyColours(juce::Colour(0xff9a6b00),
+                                      juce::Colour(0xffffc857));
     keyboard.setMidiMessageCallback([this](const juce::MidiMessage& message)
     {
         audioProcessor.enqueueKeyboardMidiMessage(message);

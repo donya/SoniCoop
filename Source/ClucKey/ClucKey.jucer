@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<JUCERPROJECT id="ClucKey" name="ClucKey" projectType="audioplug"
+              useAppConfig="0" pluginManufacturer="Donya Quick"
+              addUsingNamespaceToJuceHeader="0" jucerFormatVersion="1"
+              pluginFormats="buildVST3,buildStandalone"
+              pluginCharacteristicsValue="pluginIsSynth,pluginWantsMidiIn">
+  <MAINGROUP id="ClucKeyMain" name="ClucKey">
+    <GROUP id="ClucKeySource" name="Source">
+      <FILE id="ClucKeyProcessorCpp" name="PluginProcessor.cpp" compile="1" resource="0"
+            file="Source/PluginProcessor.cpp"/>
+      <FILE id="ClucKeyProcessorH" name="PluginProcessor.h" compile="0" resource="0"
+            file="Source/PluginProcessor.h"/>
+      <FILE id="ClucKeyEditorCpp" name="PluginEditor.cpp" compile="1" resource="0"
+            file="Source/PluginEditor.cpp"/>
+      <FILE id="ClucKeyEditorH" name="PluginEditor.h" compile="0" resource="0"
+            file="Source/PluginEditor.h"/>
+      <FILE id="ClucKeySvgH" name="SvgRotarySlider.h" compile="0" resource="0"
+            file="../gui_resources/Source/SvgRotarySlider.h"/>
+      <FILE id="ClucKeySvgCpp" name="SvgRotarySlider.cpp" compile="1" resource="0"
+            file="../gui_resources/Source/SvgRotarySlider.cpp"/>
+      <FILE id="ClucKeyKeyboardH" name="NeonMidiKeyboard.h" compile="0" resource="0"
+            file="../gui_resources/Source/NeonMidiKeyboard.h"/>
+      <FILE id="ClucKeyKeyboardCpp" name="NeonMidiKeyboard.cpp" compile="1" resource="0"
+            file="../gui_resources/Source/NeonMidiKeyboard.cpp"/>
+      <GROUP id="ClucKeyEffects" name="Effects">
+        <FILE id="ClucKeyAudioEffectH" name="AudioEffect.h" compile="0" resource="0"
+              file="../Effects/Source/AudioEffect.h"/>
+        <FILE id="ClucKeyBitcrushingH" name="BitcrushingEffect.h" compile="0" resource="0"
+              file="../Effects/Source/BitcrushingEffect.h"/>
+        <FILE id="ClucKeyBitcrushingCpp" name="BitcrushingEffect.cpp" compile="1" resource="0"
+              file="../Effects/Source/BitcrushingEffect.cpp"/>
+        <FILE id="ClucKeyFuzzH" name="FuzzEffect.h" compile="0" resource="0"
+              file="../Effects/Source/FuzzEffect.h"/>
+        <FILE id="ClucKeyFuzzCpp" name="FuzzEffect.cpp" compile="1" resource="0"
+              file="../Effects/Source/FuzzEffect.cpp"/>
+        <FILE id="ClucKeyChorusH" name="ChorusEffect.h" compile="0" resource="0"
+              file="../Effects/Source/ChorusEffect.h"/>
+        <FILE id="ClucKeyChorusCpp" name="ChorusEffect.cpp" compile="1" resource="0"
+              file="../Effects/Source/ChorusEffect.cpp"/>
+      </GROUP>
+      <FILE id="ClucKeyOrbitron" name="Orbitron-Bold.ttf" compile="0" resource="1"
+            file="../fonts/Orbitron/static/Orbitron-Bold.ttf"/>
+      <FILE id="ClucKeyKnob" name="knob_slider_fixed_narrow.svg" compile="0" resource="1"
+            file="../gui_resources/knob_slider_fixed_narrow.svg"/>
+      <FILE id="ClucKeyScale" name="knob_scale_fixed.svg" compile="0" resource="1"
+            file="../gui_resources/knob_scale_fixed.svg"/>
+    </GROUP>
+  </MAINGROUP>
+  <MODULES>
+    <MODULE id="juce_audio_basics" showAllCode="1" useLocalCopy="0" useGlobalPath="1"/>
+    <MODULE id="juce_audio_devices" showAllCode="1" useLocalCopy="0" useGlobalPath="1"/>
+    <MODULE id="juce_audio_formats" showAllCode="1" useLocalCopy="0" useGlobalPath="1"/>
+    <MODULE id="juce_audio_plugin_client" showAllCode="1" useLocalCopy="0" useGlobalPath="1"/>
+    <MODULE id="juce_audio_processors" showAllCode="1" useLocalCopy="0" useGlobalPath="1"/>
+    <MODULE id="juce_audio_processors_headless" showAllCode="1" useLocalCopy="0" useGlobalPath="1"/>
+    <MODULE id="juce_audio_utils" showAllCode="1" useLocalCopy="0" useGlobalPath="1"/>
+    <MODULE id="juce_core" showAllCode="1" useLocalCopy="0" useGlobalPath="1"/>
+    <MODULE id="juce_data_structures" showAllCode="1" useLocalCopy="0" useGlobalPath="1"/>
+    <MODULE id="juce_events" showAllCode="1" useLocalCopy="0" useGlobalPath="1"/>
+    <MODULE id="juce_graphics" showAllCode="1" useLocalCopy="0" useGlobalPath="1"/>
+    <MODULE id="juce_gui_basics" showAllCode="1" useLocalCopy="0" useGlobalPath="1"/>
+    <MODULE id="juce_gui_extra" showAllCode="1" useLocalCopy="0" useGlobalPath="1"/>
+  </MODULES>
+  <JUCEOPTIONS JUCE_STRICT_REFCOUNTEDPOINTER="1" JUCE_VST3_CAN_REPLACE_VST2="0"/>
+  <EXPORTFORMATS>
+    <VS2026 targetFolder="Builds/VisualStudio2026">
+      <CONFIGURATIONS>
+        <CONFIGURATION isDebug="1" name="Debug" targetName="ClucKey"/>
+        <CONFIGURATION isDebug="0" name="Release" targetName="ClucKey"/>
+      </CONFIGURATIONS>
+      <MODULEPATHS>
+        <MODULEPATH id="juce_audio_basics" path="../../../../../MusicTools/JUCE/modules"/>
+        <MODULEPATH id="juce_audio_devices" path="../../../../../MusicTools/JUCE/modules"/>
+        <MODULEPATH id="juce_audio_formats" path="../../../../../MusicTools/JUCE/modules"/>
+        <MODULEPATH id="juce_audio_plugin_client" path="../../../../../MusicTools/JUCE/modules"/>
+        <MODULEPATH id="juce_audio_processors" path="../../../../../MusicTools/JUCE/modules"/>
+        <MODULEPATH id="juce_audio_processors_headless" path="../../../../../MusicTools/JUCE/modules"/>
+        <MODULEPATH id="juce_audio_utils" path="../../../../../MusicTools/JUCE/modules"/>
+        <MODULEPATH id="juce_core" path="../../../../../MusicTools/JUCE/modules"/>
+        <MODULEPATH id="juce_data_structures" path="../../../../../MusicTools/JUCE/modules"/>
+        <MODULEPATH id="juce_events" path="../../../../../MusicTools/JUCE/modules"/>
+        <MODULEPATH id="juce_graphics" path="../../../../../MusicTools/JUCE/modules"/>
+        <MODULEPATH id="juce_gui_basics" path="../../../../../MusicTools/JUCE/modules"/>
+        <MODULEPATH id="juce_gui_extra" path="../../../../../MusicTools/JUCE/modules"/>
+      </MODULEPATHS>
+    </VS2026>
+  </EXPORTFORMATS>
+</JUCERPROJECT>
