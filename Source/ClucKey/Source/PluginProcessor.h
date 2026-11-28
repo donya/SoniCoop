@@ -39,6 +39,7 @@ public:
 
     void enqueueKeyboardMidiMessage(const juce::MidiMessage& message);
     std::array<bool, 128> getActiveMidiNotes() const noexcept;
+    bool consumeMidiActivity() noexcept;
     void stopAllNotes() noexcept;
     void randomizeParameters();
     void randomizeOscillatorsAndFm();
@@ -58,6 +59,23 @@ private:
         release
     };
 
+    struct BiquadCoefficients
+    {
+        double b0 = 1.0;
+        double b1 = 0.0;
+        double b2 = 0.0;
+        double a1 = 0.0;
+        double a2 = 0.0;
+    };
+
+    struct BiquadState
+    {
+        double input1 = 0.0;
+        double input2 = 0.0;
+        double output1 = 0.0;
+        double output2 = 0.0;
+    };
+
     struct Voice
     {
         double bodyCarrierPhase = 0.0;
@@ -67,6 +85,10 @@ private:
         double noteFrequency = 0.0;
         double targetFrequency = 0.0;
         double glideRatio = 1.0;
+        double bodyFeedbackFilterState = 0.0;
+        double tineFeedbackFilterState = 0.0;
+        std::array<BiquadState, 2> lowpassFilterStates {};
+        std::array<BiquadState, 2> highpassFilterStates {};
         float velocity = 0.0f;
         float envelopeLevel = 0.0f;
         float segmentStartLevel = 0.0f;
@@ -86,6 +108,7 @@ private:
         int ageSamples = 0;
         double vibratoPhase = 0.0;
         bool held = false;
+        bool sustainHeld = false;
         EnvelopeStage stage = EnvelopeStage::idle;
         juce::uint64 age = 0;
     };
@@ -94,6 +117,10 @@ private:
     static int secondsToSamples(float seconds, double sampleRate) noexcept;
     static float trajectory(float start, float end, float timeSeconds,
                             int ageSamples, double sampleRate) noexcept;
+    static BiquadCoefficients makeBiquadCoefficients(
+        double cutoff, double sampleRate, bool lowpass) noexcept;
+    static double processBiquad(
+        double input, BiquadState&, const BiquadCoefficients&) noexcept;
     void beginSegment(Voice&, EnvelopeStage, float target, int length,
                       float curve = 1.0f) noexcept;
     void advanceEnvelopeStage(Voice&) noexcept;
@@ -105,8 +132,11 @@ private:
     std::array<std::array<std::atomic<int>, 128>, 16> midiNoteCounts {};
     std::array<float, 16> pitchBendValues {};
     std::array<float, 16> modWheelValues {};
+    std::array<bool, 16> sustainPedalDown {};
+    bool sustainProcessingWasEnabled = false;
     juce::MidiMessageCollector keyboardMidiCollector;
     std::atomic<bool> stopAllNotesRequested { false };
+    std::atomic<bool> midiActivityRequested { false };
     juce::uint64 nextVoiceAge = 0;
     double currentSampleRate = 44100.0;
     juce::Random random;

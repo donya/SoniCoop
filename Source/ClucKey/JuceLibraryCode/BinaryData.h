@@ -17,8 +17,11 @@ namespace BinaryData
     extern const char*   knob_scale_fixed_svg;
     const int            knob_scale_fixed_svgSize = 2951;
 
+    extern const char*   cluckey_jpg;
+    const int            cluckey_jpgSize = 254825;
+
     // Number of elements in the namedResourceList and originalFileNames arrays.
-    const int namedResourceListSize = 3;
+    const int namedResourceListSize = 4;
 
     // Points to the start of a list of resource names.
     extern const char* namedResourceList[];

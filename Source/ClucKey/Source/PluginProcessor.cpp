@@ -8,6 +8,16 @@ namespace
 {
     constexpr double twoPi = juce::MathConstants<double>::twoPi;
 
+    float phaseDistortedSine(double phase, float phaseDistortion) noexcept
+    {
+        const auto phaseInCycles = phase / twoPi;
+        const auto phaseCycle = phaseInCycles - std::floor(phaseInCycles);
+        const auto distortedPhase = phaseCycle
+            + static_cast<double>(phaseDistortion)
+                * std::sin(twoPi * phaseCycle) / twoPi;
+        return static_cast<float>(std::sin(twoPi * distortedPhase));
+    }
+
     void addFloat(juce::AudioProcessorValueTreeState::ParameterLayout& layout,
                   const char* id, const char* name, float minimum, float maximum,
                   float step, float defaultValue)
@@ -66,26 +76,36 @@ ClucKeyAudioProcessor::createParameterLayout()
              0.0f, 20.0f, 0.01f, 0.5f);
     addFloat(layout, "bodyIndexTime", "Body Mod Index Time",
              0.01f, 3.0f, 0.01f, 0.5f);
+    addFloat(layout, "bodyFeedbackAmount", "Body Modulator Feedback Amount",
+             0.0f, 20.0f, 0.01f, 0.0f);
+    layout.add(std::make_unique<juce::AudioParameterFloat>(
+        "bodyFeedbackLowpass", "Body Modulator Feedback Lowpass",
+        juce::NormalisableRange<float>(20.0f, 20000.0f, 1.0f, 0.25f),
+        20000.0f));
+    addFloat(layout, "bodyCarrierDistortion", "Body Carrier Sine Distortion",
+             0.0f, 100.0f, 0.1f, 0.0f);
+    addFloat(layout, "bodyModulatorDistortion", "Body Modulator Sine Distortion",
+             0.0f, 100.0f, 0.1f, 0.0f);
 
     addFloat(layout, "tineLevel", "Tine Level", 0.0f, 100.0f, 0.1f, 35.0f);
-    addFloat(layout, "tineRatioStart", "Tine Mod Ratio Start",
+    addFloat(layout, "tineRatio", "Tine Mod Ratio",
              1.0f, 20.0f, 0.01f, 7.0f);
-    addFloat(layout, "tineRatioEnd", "Tine Mod Ratio End",
-             1.0f, 20.0f, 0.01f, 7.0f);
-    addFloat(layout, "tineRatioTime", "Tine Mod Ratio Time",
-             0.01f, 3.0f, 0.01f, 0.25f);
     addFloat(layout, "tineIndexStart", "Tine Mod Index Start",
              0.0f, 20.0f, 0.01f, 5.0f);
     addFloat(layout, "tineIndexEnd", "Tine Mod Index End",
              0.0f, 20.0f, 0.01f, 0.0f);
     addFloat(layout, "tineIndexTime", "Tine Mod Index Time",
              0.01f, 3.0f, 0.01f, 0.3f);
-    addFloat(layout, "tineDetuneStart", "Tine Detune Start",
-             -24.0f, 24.0f, 0.01f, 0.0f);
-    addFloat(layout, "tineDetuneEnd", "Tine Detune End",
-             -24.0f, 24.0f, 0.01f, 0.0f);
-    addFloat(layout, "tineDetuneTime", "Tine Detune Time",
-             0.01f, 3.0f, 0.01f, 0.3f);
+    addFloat(layout, "tineFeedbackAmount", "Tine Feedback Amount",
+             0.0f, 20.0f, 0.01f, 0.0f);
+    layout.add(std::make_unique<juce::AudioParameterFloat>(
+        "tineFeedbackLowpass", "Tine Feedback Lowpass",
+        juce::NormalisableRange<float>(20.0f, 20000.0f, 1.0f, 0.25f),
+        20000.0f));
+    addFloat(layout, "tineCarrierDistortion", "Tine Carrier Sine Distortion",
+             0.0f, 100.0f, 0.1f, 0.0f);
+    addFloat(layout, "tineModulatorDistortion", "Tine Modulator Sine Distortion",
+             0.0f, 100.0f, 0.1f, 0.0f);
 
     addFloat(layout, "fineTune", "Fine Tune", -100.0f, 100.0f, 0.1f, 0.0f);
     addFloat(layout, "pitchRandomization", "Pitch Randomization",
@@ -108,6 +128,12 @@ ClucKeyAudioProcessor::createParameterLayout()
     addFloat(layout, "chorusMix", "Chorus Mix", 0.0f, 100.0f, 0.1f, 0.0f);
     layout.add(std::make_unique<juce::AudioParameterBool>(
         "chorusBeforeEffects", "Chorus Before Effects", false));
+    layout.add(std::make_unique<juce::AudioParameterBool>(
+        "processSustain", "Process Sustain", false));
+    addFloat(layout, "outputLowpass", "Output Lowpass Offset",
+             -48.0f, 48.0f, 0.1f, 48.0f);
+    addFloat(layout, "outputHighpass", "Output Highpass Offset",
+             -48.0f, 48.0f, 0.1f, -48.0f);
     return layout;
 }
 
@@ -125,6 +151,41 @@ float ClucKeyAudioProcessor::trajectory(float start, float end, float timeSecond
     const auto proportion = juce::jlimit(
         0.0f, 1.0f, static_cast<float>(ageSamples / (timeSeconds * sampleRate)));
     return start + (end - start) * proportion;
+}
+
+ClucKeyAudioProcessor::BiquadCoefficients
+ClucKeyAudioProcessor::makeBiquadCoefficients(
+    double cutoff, double sampleRate, bool lowpass) noexcept
+{
+    const auto safeSampleRate = juce::jmax(1.0, sampleRate);
+    const auto maximumFrequency = juce::jmin(20000.0, safeSampleRate * 0.49);
+    const auto minimumFrequency = juce::jmin(20.0, maximumFrequency);
+    const auto frequency = juce::jlimit(
+        minimumFrequency, maximumFrequency, cutoff);
+    const auto omega = twoPi * frequency / safeSampleRate;
+    const auto cosine = std::cos(omega);
+    const auto alpha = std::sin(omega) / (2.0 * 0.7071067811865476);
+    const auto a0 = 1.0 + alpha;
+    const auto b0 = lowpass ? (1.0 - cosine) * 0.5
+                            : (1.0 + cosine) * 0.5;
+    const auto b1 = lowpass ? 1.0 - cosine : -(1.0 + cosine);
+    const auto b2 = b0;
+    return { b0 / a0, b1 / a0, b2 / a0,
+             (-2.0 * cosine) / a0, (1.0 - alpha) / a0 };
+}
+
+double ClucKeyAudioProcessor::processBiquad(
+    double input, BiquadState& state,
+    const BiquadCoefficients& coefficients) noexcept
+{
+    const auto output = coefficients.b0 * input
+        + coefficients.b1 * state.input1 + coefficients.b2 * state.input2
+        - coefficients.a1 * state.output1 - coefficients.a2 * state.output2;
+    state.input2 = state.input1;
+    state.input1 = input;
+    state.output2 = state.output1;
+    state.output1 = output;
+    return output;
 }
 
 void ClucKeyAudioProcessor::beginSegment(Voice& voice, EnvelopeStage stage,
@@ -185,6 +246,7 @@ float ClucKeyAudioProcessor::getNextEnvelopeSample(Voice& voice) noexcept
 
 void ClucKeyAudioProcessor::startRelease(Voice& voice) noexcept
 {
+    voice.sustainHeld = false;
     if (voice.stage != EnvelopeStage::idle)
         beginSegment(voice, EnvelopeStage::release, 0.0f, voice.releaseSamples);
 }
@@ -200,9 +262,12 @@ void ClucKeyAudioProcessor::prepareToPlay(double sampleRate, int samplesPerBlock
         voice = Voice {};
     pitchBendValues.fill(0.0f);
     modWheelValues.fill(0.0f);
+    sustainPedalDown.fill(false);
+    sustainProcessingWasEnabled = false;
     for (auto& channel : midiNoteCounts)
         for (auto& note : channel)
             note.store(0, std::memory_order_relaxed);
+    midiActivityRequested.store(false, std::memory_order_relaxed);
     keyboardMidiCollector.reset(sampleRate);
     keyboardMidiCollector.ensureStorageAllocated(1024);
 }
@@ -235,6 +300,14 @@ void ClucKeyAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer,
                 note.store(0, std::memory_order_relaxed);
     }
 
+    const auto processSustain =
+        parameters.getRawParameterValue("processSustain")->load() >= 0.5f;
+    if (sustainProcessingWasEnabled && !processSustain)
+        for (auto& voice : voices)
+            if (voice.sustainHeld)
+                startRelease(voice);
+    sustainProcessingWasEnabled = processSustain;
+
     const auto attackSamples = secondsToSamples(
         parameters.getRawParameterValue("attack")->load(), currentSampleRate);
     const auto decaySamples = secondsToSamples(
@@ -260,13 +333,16 @@ void ClucKeyAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer,
         auto* target = static_cast<Voice*>(nullptr);
         if (message.isNoteOn() && message.getFloatVelocity() > 0.0f)
         {
+            midiActivityRequested.store(true, std::memory_order_release);
             for (auto& voice : voices)
-                if (voice.held && voice.note == message.getNoteNumber()
-                    && voice.channel == message.getChannel())
+                if (voice.held && voice.stage != EnvelopeStage::idle
+                    && voice.note == message.getNoteNumber()
+                    && voice.channel == message.getChannel()
+                    && (target == nullptr || voice.age > target->age))
                 {
                     target = &voice;
-                    break;
                 }
+            const auto isRetriggeringActiveNote = target != nullptr;
             if (target == nullptr)
                 for (auto& voice : voices)
                     if (voice.stage == EnvelopeStage::idle)
@@ -287,16 +363,15 @@ void ClucKeyAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer,
             const auto retainedBodyModulatorPhase = target->bodyModulatorPhase;
             const auto retainedTineCarrierPhase = target->tineCarrierPhase;
             const auto retainedTineModulatorPhase = target->tineModulatorPhase;
-            const Voice* mostRecentVoice = nullptr;
+            const Voice* mostRecentHeldVoice = nullptr;
             for (const auto& voice : voices)
-                if (voice.stage != EnvelopeStage::idle
+                if (voice.held && voice.stage != EnvelopeStage::idle
                     && voice.noteFrequency > 0.0
-                    && (mostRecentVoice == nullptr
-                        || voice.age > mostRecentVoice->age))
-                    mostRecentVoice = &voice;
-            const auto glideStartFrequency = mostRecentVoice != nullptr
-                ? mostRecentVoice->noteFrequency
-                : (targetWasActive ? target->noteFrequency : 0.0);
+                    && (mostRecentHeldVoice == nullptr
+                        || voice.age > mostRecentHeldVoice->age))
+                    mostRecentHeldVoice = &voice;
+            const auto glideStartFrequency = mostRecentHeldVoice != nullptr
+                ? mostRecentHeldVoice->noteFrequency : 0.0;
 
             const auto randomCents =
                 (static_cast<double>(random.nextFloat()) * 2.0 - 1.0)
@@ -313,7 +388,8 @@ void ClucKeyAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer,
                 target->tineModulatorPhase = retainedTineModulatorPhase;
             }
             target->targetFrequency = targetFrequency;
-            if (glideTimeSamples > 0 && glideStartFrequency > 0.0)
+            if (!isRetriggeringActiveNote && glideTimeSamples > 0
+                && glideStartFrequency > 0.0)
             {
                 target->noteFrequency = glideStartFrequency;
                 target->glideSamplesRemaining = glideTimeSamples;
@@ -345,7 +421,11 @@ void ClucKeyAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer,
                     && voice.channel == message.getChannel())
                 {
                     voice.held = false;
-                    startRelease(voice);
+                    if (processSustain
+                        && sustainPedalDown[static_cast<size_t>(channelIndex)])
+                        voice.sustainHeld = true;
+                    else
+                        startRelease(voice);
                     break;
                 }
         }
@@ -354,11 +434,25 @@ void ClucKeyAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer,
             for (auto& voice : voices)
             {
                 voice.held = false;
+                voice.sustainHeld = false;
                 if (message.isAllSoundOff())
                     voice = Voice {};
                 else
                     startRelease(voice);
             }
+        }
+        else if (message.isController()
+                 && message.getControllerNumber() == 64)
+        {
+            const auto pedalIsDown = message.getControllerValue() >= 64;
+            auto& channelPedalDown =
+                sustainPedalDown[static_cast<size_t>(channelIndex)];
+            if (channelPedalDown && !pedalIsDown && processSustain)
+                for (auto& voice : voices)
+                    if (voice.channel == message.getChannel()
+                        && voice.sustainHeld)
+                        startRelease(voice);
+            channelPedalDown = pedalIsDown;
         }
         else if (message.isPitchWheel())
         {
@@ -398,13 +492,45 @@ void ClucKeyAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer,
         parameters.getRawParameterValue("bodyLevel")->load() * 0.01f;
     const auto tineLevel =
         parameters.getRawParameterValue("tineLevel")->load() * 0.01f;
+    const auto tineModulationRatio =
+        parameters.getRawParameterValue("tineRatio")->load();
     const auto bendDepth = parameters.getRawParameterValue("bendDepth")->load();
     const auto modDepth = parameters.getRawParameterValue("modDepth")->load();
+    const auto bodyCarrierDistortion =
+        parameters.getRawParameterValue("bodyCarrierDistortion")->load() * 0.01f;
+    const auto bodyModulatorDistortion =
+        parameters.getRawParameterValue("bodyModulatorDistortion")->load() * 0.01f;
+    const auto tineCarrierDistortion =
+        parameters.getRawParameterValue("tineCarrierDistortion")->load() * 0.01f;
+    const auto tineModulatorDistortion =
+        parameters.getRawParameterValue("tineModulatorDistortion")->load() * 0.01f;
+    const auto tineFeedbackAmount =
+        parameters.getRawParameterValue("tineFeedbackAmount")->load();
+    const auto tineFeedbackLowpass =
+        parameters.getRawParameterValue("tineFeedbackLowpass")->load();
+    const auto bodyFeedbackAmount =
+        parameters.getRawParameterValue("bodyFeedbackAmount")->load();
+    const auto bodyFeedbackLowpass =
+        parameters.getRawParameterValue("bodyFeedbackLowpass")->load();
+    const auto outputLowpassRatio = std::pow(
+        2.0, parameters.getRawParameterValue("outputLowpass")->load() / 12.0);
+    const auto outputHighpassRatio = std::pow(
+        2.0, parameters.getRawParameterValue("outputHighpass")->load() / 12.0);
+    const auto safeFeedbackCutoff =
+        juce::jmin<double>(tineFeedbackLowpass, currentSampleRate * 0.49);
+    const auto feedbackFilterCoefficient =
+        1.0 - std::exp(-twoPi * safeFeedbackCutoff / currentSampleRate);
+    const auto safeBodyFeedbackCutoff =
+        juce::jmin<double>(bodyFeedbackLowpass, currentSampleRate * 0.49);
+    const auto bodyFeedbackFilterCoefficient =
+        1.0 - std::exp(-twoPi * safeBodyFeedbackCutoff / currentSampleRate);
     for (auto& voice : voices)
     {
         if (voice.stage == EnvelopeStage::idle)
             continue;
 
+        auto outputLowpass = BiquadCoefficients {};
+        auto outputHighpass = BiquadCoefficients {};
         for (int sample = 0; sample < buffer.getNumSamples(); ++sample)
         {
             if (voice.glideSamplesRemaining > 0)
@@ -434,34 +560,56 @@ void ClucKeyAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer,
                 parameters.getRawParameterValue("bodyIndexEnd")->load(),
                 parameters.getRawParameterValue("bodyIndexTime")->load(),
                 voice.ageSamples, currentSampleRate);
-            const auto tineRatio = trajectory(
-                parameters.getRawParameterValue("tineRatioStart")->load(),
-                parameters.getRawParameterValue("tineRatioEnd")->load(),
-                parameters.getRawParameterValue("tineRatioTime")->load(),
-                voice.ageSamples, currentSampleRate);
             const auto tineIndex = trajectory(
                 parameters.getRawParameterValue("tineIndexStart")->load(),
                 parameters.getRawParameterValue("tineIndexEnd")->load(),
                 parameters.getRawParameterValue("tineIndexTime")->load(),
                 voice.ageSamples, currentSampleRate);
-            const auto tineDetune = trajectory(
-                parameters.getRawParameterValue("tineDetuneStart")->load(),
-                parameters.getRawParameterValue("tineDetuneEnd")->load(),
-                parameters.getRawParameterValue("tineDetuneTime")->load(),
-                voice.ageSamples, currentSampleRate);
-            const auto tineFrequency = tunedFrequency
-                * std::pow(2.0, tineDetune / 12.0);
+            const auto tineFrequency = tunedFrequency;
             const auto bodyModFrequency = tunedFrequency * bodyRatio;
-            const auto tineModFrequency = tineFrequency * tineRatio;
-            const auto body = std::sin(
-                voice.bodyCarrierPhase + std::sin(voice.bodyModulatorPhase) * bodyIndex);
-            const auto tine = std::sin(
-                voice.tineCarrierPhase + std::sin(voice.tineModulatorPhase) * tineIndex);
+            const auto tineModFrequency = tineFrequency * tineModulationRatio;
+            const auto bodyModulator = phaseDistortedSine(
+                voice.bodyModulatorPhase
+                    + voice.bodyFeedbackFilterState * bodyFeedbackAmount,
+                bodyModulatorDistortion);
+            const auto tineModulator = phaseDistortedSine(
+                voice.tineModulatorPhase, tineModulatorDistortion);
+            voice.bodyFeedbackFilterState += bodyFeedbackFilterCoefficient
+                * (static_cast<double>(bodyModulator)
+                   - voice.bodyFeedbackFilterState);
+            const auto body = phaseDistortedSine(
+                voice.bodyCarrierPhase + bodyModulator * bodyIndex,
+                bodyCarrierDistortion);
+            const auto tine = phaseDistortedSine(
+                voice.tineCarrierPhase + tineModulator * tineIndex
+                    + voice.tineFeedbackFilterState * tineFeedbackAmount,
+                tineCarrierDistortion);
+            voice.tineFeedbackFilterState += feedbackFilterCoefficient
+                * (static_cast<double>(tine) - voice.tineFeedbackFilterState);
             const auto output = (body * bodyLevel + tine * tineLevel)
                 * envelope * voice.velocity * masterLevel * 0.5f;
 
-            for (int channel = 0; channel < buffer.getNumChannels(); ++channel)
-                buffer.addSample(channel, sample, static_cast<float>(output));
+            if (sample % 16 == 0)
+            {
+                outputLowpass = makeBiquadCoefficients(
+                    tunedFrequency * outputLowpassRatio, currentSampleRate, true);
+                outputHighpass = makeBiquadCoefficients(
+                    tunedFrequency * outputHighpassRatio, currentSampleRate, false);
+            }
+
+            for (int channel = 0;
+                 channel < juce::jmin(
+                     buffer.getNumChannels(),
+                     static_cast<int>(voice.lowpassFilterStates.size()));
+                 ++channel)
+            {
+                const auto channelIndex = static_cast<size_t>(channel);
+                const auto highpassed = processBiquad(
+                    output, voice.highpassFilterStates[channelIndex], outputHighpass);
+                const auto filtered = processBiquad(
+                    highpassed, voice.lowpassFilterStates[channelIndex], outputLowpass);
+                buffer.addSample(channel, sample, static_cast<float>(filtered));
+            }
 
             voice.bodyCarrierPhase = std::fmod(
                 voice.bodyCarrierPhase + twoPi * tunedFrequency / currentSampleRate,
@@ -616,6 +764,11 @@ void ClucKeyAudioProcessor::stopAllNotes() noexcept
     stopAllNotesRequested.store(true, std::memory_order_release);
 }
 
+bool ClucKeyAudioProcessor::consumeMidiActivity() noexcept
+{
+    return midiActivityRequested.exchange(false, std::memory_order_acq_rel);
+}
+
 void ClucKeyAudioProcessor::randomizeParameters()
 {
     juce::Random randomizer;
@@ -629,9 +782,12 @@ void ClucKeyAudioProcessor::randomizeOscillatorsAndFm()
     randomizeParameterGroup(parameters, {
         "bodyLevel", "bodyRatioStart", "bodyRatioEnd", "bodyRatioTime",
         "bodyIndexStart", "bodyIndexEnd", "bodyIndexTime",
-        "tineLevel", "tineRatioStart", "tineRatioEnd", "tineRatioTime",
+        "bodyFeedbackAmount", "bodyFeedbackLowpass",
+        "bodyCarrierDistortion", "bodyModulatorDistortion",
+        "tineLevel", "tineRatio",
         "tineIndexStart", "tineIndexEnd", "tineIndexTime",
-        "tineDetuneStart", "tineDetuneEnd", "tineDetuneTime"
+        "tineFeedbackAmount", "tineFeedbackLowpass",
+        "tineCarrierDistortion", "tineModulatorDistortion"
     });
 }
 
@@ -649,7 +805,7 @@ void ClucKeyAudioProcessor::randomizeEffects()
         "bitcrushDepth", "bitcrushRate", "bitcrushMix",
         "fuzzDrive", "fuzzBias", "fuzzMix",
         "chorusRate", "chorusDepth", "chorusDetune", "chorusMix",
-        "chorusBeforeEffects"
+        "chorusBeforeEffects", "outputLowpass", "outputHighpass"
     });
 }
 
