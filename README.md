@@ -21,9 +21,9 @@ This repository contains source projects and Windows x64 Release VST3 bundles fo
 **Instruments**
 - **BroodyHen**: a mean, single-oscillator synth that screams and growls.
 - **DoodleDoo**: draw your own oscillator!
-- **FlogItKit**: a playable kick, snare, hi-hat, and cymbal drum instrument.
-- **ClucKey**: a neon-themed polyphonic instrument under active development.
+- **FlogItKit**: oscillator and noise-based kick, snare, hi-hat, and cymbal kit with a very electronic flavor.
 - **Plucky**: a three-oscillator synth with a modified ADSR and other settings suited to pitched, plucked/percussive, and synthy keyboard sounds... but also capable of some truly weird stuff.
+- **ClucKey**: FM keys synthesis with the same modified ADSR as Plucky.
 
 **Effects**
 - **BawkBawk**: tempo delay effect
