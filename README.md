@@ -21,9 +21,9 @@ This repository contains source projects and Windows x64 Release VST3 bundles fo
 **Instruments**
 - **BroodyHen**: a mean, single-oscillator synth that screams and growls.
 - **DoodleDoo**: draw your own oscillator!
-- **FlogItKit**: oscillator and noise-based kick, snare, hi-hat, and cymbal kit with a very electronic flavor.
 - **Plucky**: a three-oscillator synth with a modified ADSR and other settings suited to pitched, plucked/percussive, and synthy keyboard sounds... but also capable of some truly weird stuff.
-- **ClucKey**: FM keys synthesis with the same modified ADSR as Plucky.
+- **ClucKey**: FM keys synthesis with the same modified ADSR as Plucky. Some parts of this synth are still a work in progress.
+- **FlogItKit**: oscillator and noise-based kick, snare, hi-hat, and cymbal kit with a very electronic flavor. Some parts of this VST are still a work in progress (cymbal in particular).
 
 **Effects**
 - **BawkBawk**: tempo delay effect
@@ -32,7 +32,8 @@ This repository contains source projects and Windows x64 Release VST3 bundles fo
 ## So what do these things sound like?
 
 Go have a listen to [Grasshopper Snack](https://www.youtube.com/watch?v=ACxoZPfhkU0), which uses
-BroodyHen and DoodleDoo for the bass/lead/chords along with BawkBawk, and RooVerb.
+BroodyHen and DoodleDoo for the bass/lead/chords along with BawkBawk, and RooVerb. I also wrote 
+[Frost Flowers](https://youtu.be/p64sMuYg-iw), which uses Plucky, ClucKey, and FlogItKit in addition to the same effects. 
 
 ## Repository layout
 
