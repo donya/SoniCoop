@@ -277,7 +277,12 @@ private:
                     : (std::exp(-exponentialSlope * decayProgress)
                        - std::exp(-exponentialSlope))
                         / (1.0 - std::exp(-exponentialSlope));
-                mixed += resonatorSource
+                // The noise driver and direct impact can both be non-zero on
+                // the first sample. Fade the complete voice in over 1 ms to
+                // prevent that abrupt start from sounding like a click.
+                const auto attack = 0.5 - 0.5
+                    * std::cos(pi * juce::jlimit(0.0, 1.0, age / 0.001));
+                mixed += resonatorSource * static_cast<float>(attack)
                     * static_cast<float>(hitStrength * decayEnvelope);
                 voice.ageSeconds += 1.0 / currentSampleRate;
                 if (voice.ageSeconds >= voice.lifetimeSeconds)
