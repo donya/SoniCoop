@@ -4,3 +4,6 @@
 *.user
 *.suo
 .github/skills/juce-instrument-development/
+
+# Projucer-generated JUCE code
+**/JuceLibraryCode/
