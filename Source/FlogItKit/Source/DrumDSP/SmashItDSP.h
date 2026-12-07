@@ -16,6 +16,7 @@ public:
         double frequencyLowHz = 300.0;
         double frequencyHighHz = 18000.0;
         double resonatorDecaySeconds = 4.0;
+        float resonatorDecayMultiplier = 1.0f;
         float resonatorLevelPercent = 100.0f;
         double buildTimeMs = 120.0;
         double noiseDecaySeconds = 3.2;
@@ -28,6 +29,7 @@ public:
         float impactPercent = 60.0f;
         float velocitySensitivityPercent = 100.0f;
         float randomnessPercent = 100.0f;
+        int noiseSeed = 1337;
         float driveDb = 2.0f;
         float outputPercent = 80.0f;
         int triggerPitch = 49;
@@ -93,6 +95,7 @@ private:
         float randomness = 1.0f;
         float lowPassState = 0.0f;
         float shimmerLowPassState = 0.0f;
+        juce::uint32 randomState = 0x6d2b79f5u;
         double lifetimeSeconds = 0.0;
         int note = -1;
         int channel = 1;
@@ -104,6 +107,21 @@ private:
     static constexpr size_t maxModes = 64;
     static constexpr double pi = 3.14159265358979323846;
     static constexpr double envelopeSilenceDb = 60.0;
+
+    static float nextRandomUnit(Voice& voice) noexcept
+    {
+        auto value = voice.randomState;
+        value ^= value << 13;
+        value ^= value >> 17;
+        value ^= value << 5;
+        voice.randomState = value;
+        return static_cast<float>(value & 0x00ffffffu) / 16777216.0f;
+    }
+
+    static float nextRandomBipolar(Voice& voice) noexcept
+    {
+        return nextRandomUnit(voice) * 2.0f - 1.0f;
+    }
 
     static float exponentialEnvelope(double age, double duration)
     {
@@ -140,6 +158,8 @@ private:
         voice->channel = message.getChannel();
         voice->velocity = message.getFloatVelocity();
         voice->active = true;
+        voice->randomState =
+            static_cast<juce::uint32>(parameters.noiseSeed) ^ 0x6d2b79f5u;
         const auto midiPitchRatio = std::exp2(
             (message.getNoteNumber() - parameters.homePitch) / 12.0);
         const auto requestedCount = parameters.resonatorCount;
@@ -157,13 +177,14 @@ private:
             auto& resonator = voice->resonators[static_cast<size_t>(mode)];
             const auto regularPosition = (static_cast<double>(mode) + 0.5) / count;
             const auto frequencyPosition = regularPosition
-                + (random.nextDouble() - regularPosition) * randomness;
+                + (nextRandomUnit(*voice) - regularPosition) * randomness;
             const auto frequency = juce::jlimit(
                 20.0, currentSampleRate * 0.45,
                 low * std::exp(std::log(high / low) * frequencyPosition));
             const auto modeDecay = parameters.resonatorDecaySeconds
+                * parameters.resonatorDecayMultiplier
                 * std::pow(low / frequency, 0.28)
-                * (1.0 + (random.nextDouble() * 0.4 - 0.2) * randomness);
+                * (1.0 + (nextRandomUnit(*voice) * 0.4 - 0.2) * randomness);
             const auto radius = std::exp(-1.0 / (modeDecay * currentSampleRate));
             const auto omega = 2.0 * pi * frequency / currentSampleRate;
             resonator.coefficient =
@@ -172,7 +193,7 @@ private:
             resonator.excitationGain = static_cast<float>(
                 0.2 * std::sqrt(1.0 - radius * radius));
             resonator.weight = static_cast<float>(
-                1.0 + (random.nextDouble() * 0.7 - 0.35) * randomness);
+                1.0 + (nextRandomUnit(*voice) * 0.7 - 0.35) * randomness);
         }
 
         const auto sensitivity = parameters.velocitySensitivityPercent * 0.01;
@@ -223,8 +244,15 @@ private:
                     20.0, currentSampleRate * 0.45, cutoff);
                 const auto lowPassCoefficient = static_cast<float>(
                     std::exp(-2.0 * pi * safeCutoff / currentSampleRate));
-                const auto whiteNoise = (random.nextFloat() * 2.0f - 1.0f)
-                    * voice.randomness;
+                // The seed drives both the repeatable base noise and the
+                // optional noise variation, keeping each setting deterministic.
+                const auto randomness = juce::jlimit(0.0f, 1.0f, voice.randomness);
+                const auto repeatableGain = std::sqrt(1.0f - randomness);
+                const auto randomGain = std::sqrt(randomness);
+                const auto repeatableNoise = nextRandomBipolar(voice);
+                const auto randomNoise = nextRandomBipolar(voice);
+                const auto whiteNoise =
+                    repeatableNoise * repeatableGain + randomNoise * randomGain;
                 voice.lowPassState = (1.0f - lowPassCoefficient) * whiteNoise
                     + lowPassCoefficient * voice.lowPassState;
                 const auto filteredDriver =
@@ -248,7 +276,7 @@ private:
                 const auto directImpact = static_cast<float>(impactEnvelope)
                     * impact * static_cast<float>(hitStrength)
                     * (1.0f - voice.randomness
-                       + (random.nextFloat() * 2.0f - 1.0f) * voice.randomness);
+                       + nextRandomBipolar(voice) * voice.randomness);
                 const auto excitation = filteredDriver
                     + highNoise * shimmer * shimmerEnvelope + directImpact;
                 float resonatorOutput = 0.0f;
@@ -298,7 +326,6 @@ private:
     }
 
     std::array<Voice, maxVoices> voices {};
-    juce::Random random;
     juce::SmoothedValue<float> outputGain;
     double currentSampleRate = 44100.0;
 };

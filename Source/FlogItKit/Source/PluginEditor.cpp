@@ -35,6 +35,10 @@ namespace
         toggle
     };
 
+    constexpr int standardControlRowHeight = 104;
+    constexpr int midiControlRowHeight = 76;
+    constexpr int controlGroupChromeHeight = 36;
+
     struct ControlSpec
     {
         const char* id;
@@ -52,6 +56,14 @@ namespace
         std::vector<ControlSpec> controls;
         int controlsPerRow = 2;
         bool midiGroup = false;
+        int minimumHeight = 0;
+    };
+
+    enum class MidiPanelLayout
+    {
+        fullWidthBelow,
+        rightOfFirstPanel,
+        belowFirstTwoPanels
     };
 
     const juce::Colour inactiveTabColour(0xff20232c);
@@ -143,7 +155,8 @@ namespace
                     int controlsPerRow, bool midiGroup,
                     const juce::String& knobSvg, const juce::String& scaleSvg)
             : columns(controlsPerRow),
-              rowHeight(midiGroup ? 76 : 104)
+              rowHeight(midiGroup ? midiControlRowHeight
+                                  : standardControlRowHeight)
         {
             controls.reserve(specs.size());
             for (const auto& spec : specs)
@@ -187,6 +200,7 @@ namespace
                      const juce::String& knobSvg, const juce::String& scaleSvg)
             : colour(spec.colour),
               title(spec.name),
+              minimumHeight(spec.minimumHeight),
               grid(state, spec.controls, spec.colour,
                    spec.controlsPerRow, spec.midiGroup, knobSvg, scaleSvg)
         {
@@ -212,12 +226,14 @@ namespace
 
         int getRequiredHeight() const
         {
-            return grid.getRequiredHeight() + 36;
+            return juce::jmax(minimumHeight,
+                              grid.getRequiredHeight() + controlGroupChromeHeight);
         }
 
     private:
         juce::Colour colour;
         juce::String title;
+        int minimumHeight;
         ControlGrid grid;
     };
 
@@ -226,7 +242,9 @@ namespace
     public:
         InstrumentContents(juce::AudioProcessorValueTreeState& state,
                           const std::vector<ControlGroupSpec>& groups,
-                          const juce::String& knobSvg, const juce::String& scaleSvg)
+                          const juce::String& knobSvg, const juce::String& scaleSvg,
+                          MidiPanelLayout midiPanelLayout)
+            : midiPanelLayout(midiPanelLayout)
         {
             groupPanels.reserve(groups.size());
             for (const auto& group : groups)
@@ -240,13 +258,37 @@ namespace
 
         int getRequiredHeight() const
         {
-            const auto mainRows = (groupPanels.size() > 1) ? 1 : 0;
+            if (groupPanels.empty())
+                return 0;
+
+            constexpr int gap = 8;
+            const auto mainGroupCount = static_cast<int>(groupPanels.size()) - 1;
             int tallestMainGroup = 0;
-            for (size_t index = 0; index + 1 < groupPanels.size(); ++index)
-                tallestMainGroup = juce::jmax(
-                    tallestMainGroup, groupPanels[index]->getRequiredHeight());
-            return 12 + tallestMainGroup + (mainRows > 0 ? 12 : 0)
-                + groupPanels.back()->getRequiredHeight() + 12;
+            int tallestGroupBesideFirstPanel = 0;
+            int tallestFirstTwoGroups = 0;
+            for (int index = 0; index < mainGroupCount; ++index)
+            {
+                const auto panelHeight =
+                    groupPanels[static_cast<size_t>(index)]->getRequiredHeight();
+                tallestMainGroup = juce::jmax(tallestMainGroup, panelHeight);
+                if (index > 0)
+                    tallestGroupBesideFirstPanel =
+                        juce::jmax(tallestGroupBesideFirstPanel, panelHeight);
+                if (index < 2)
+                    tallestFirstTwoGroups =
+                        juce::jmax(tallestFirstTwoGroups, panelHeight);
+            }
+
+            auto midiY = gap + tallestMainGroup + gap;
+            if (midiPanelLayout == MidiPanelLayout::rightOfFirstPanel)
+                midiY = gap + tallestGroupBesideFirstPanel + gap;
+            else if (midiPanelLayout == MidiPanelLayout::belowFirstTwoPanels)
+                midiY = gap + tallestFirstTwoGroups + gap;
+
+            const auto mainPanelsBottom = gap + tallestMainGroup;
+            const auto midiPanelBottom =
+                midiY + groupPanels.back()->getRequiredHeight();
+            return juce::jmax(mainPanelsBottom, midiPanelBottom) + 12;
         }
 
         void resized() override
@@ -260,21 +302,54 @@ namespace
             const auto panelWidth = (width - (mainGroupCount - 1) * gap)
                 / mainGroupCount;
             int tallestMainGroup = 0;
+            int tallestGroupBesideFirstPanel = 0;
+            int tallestFirstTwoGroups = 0;
             for (int index = 0; index < mainGroupCount; ++index)
             {
                 auto& panel = *groupPanels[static_cast<size_t>(index)];
                 const auto panelHeight = panel.getRequiredHeight();
                 tallestMainGroup = juce::jmax(tallestMainGroup, panelHeight);
+                if (index > 0)
+                    tallestGroupBesideFirstPanel =
+                        juce::jmax(tallestGroupBesideFirstPanel, panelHeight);
+                if (index < 2)
+                    tallestFirstTwoGroups =
+                        juce::jmax(tallestFirstTwoGroups, panelHeight);
                 panel.setBounds(gap + index * (panelWidth + gap), gap,
                                 panelWidth, panelHeight);
             }
 
             auto& midiPanel = *groupPanels.back();
-            midiPanel.setBounds(gap, gap + tallestMainGroup + gap,
-                                width, midiPanel.getRequiredHeight());
+            auto midiY = gap + tallestMainGroup + gap;
+            if (midiPanelLayout == MidiPanelLayout::rightOfFirstPanel)
+            {
+                midiY = gap + tallestGroupBesideFirstPanel + gap;
+                const auto midiX = gap + panelWidth + gap;
+                midiPanel.setBounds(midiX, midiY,
+                    getWidth() - midiX - gap, midiPanel.getRequiredHeight());
+                groupPanels.front()->setBounds(
+                    gap, gap, panelWidth, midiY + midiPanel.getRequiredHeight() - gap);
+            }
+            else if (midiPanelLayout == MidiPanelLayout::belowFirstTwoPanels)
+            {
+                midiY = gap + tallestFirstTwoGroups + gap;
+                midiPanel.setBounds(gap, midiY,
+                    2 * panelWidth + gap, midiPanel.getRequiredHeight());
+                const auto lastPanelX =
+                    gap + (mainGroupCount - 1) * (panelWidth + gap);
+                groupPanels[static_cast<size_t>(mainGroupCount - 1)]->setBounds(
+                    lastPanelX, gap, panelWidth,
+                    midiY + midiPanel.getRequiredHeight() - gap);
+            }
+            else
+            {
+                midiPanel.setBounds(gap, midiY,
+                                    width, midiPanel.getRequiredHeight());
+            }
         }
 
     private:
+        MidiPanelLayout midiPanelLayout;
         std::vector<std::unique_ptr<ControlGroup>> groupPanels;
     };
 
@@ -283,8 +358,10 @@ namespace
     public:
         InstrumentTab(juce::AudioProcessorValueTreeState& state,
                       const std::vector<ControlGroupSpec>& groups,
-                      const juce::String& knobSvg, const juce::String& scaleSvg)
-            : contents(state, groups, knobSvg, scaleSvg)
+                      const juce::String& knobSvg, const juce::String& scaleSvg,
+                      MidiPanelLayout midiPanelLayout =
+                          MidiPanelLayout::fullWidthBelow)
+            : contents(state, groups, knobSvg, scaleSvg, midiPanelLayout)
         {
             viewport.setViewedComponent(&contents, false);
             viewport.setScrollBarsShown(false, false);
@@ -370,7 +447,7 @@ namespace
             { "snareMasterPitch", "MASTER PITCH", " st", ControlType::rotary, 1 },
             { "snareDrive", "DRIVE", " dB", ControlType::rotary, 1 },
             { "snareOutput", "OUTPUT", " %", ControlType::rotary, 1 }
-        } },
+        }, 2, false, 3 * standardControlRowHeight + controlGroupChromeHeight },
         { "MIDI PITCH ROUTING", midiRoutingColour, {
             { "snareTriggerPitch", "TRIGGER PITCH", "", ControlType::linear, 0 },
             { "snareHomePitch", "HOME PITCH", "", ControlType::linear, 0 },
@@ -413,6 +490,8 @@ namespace
               ControlType::rotary, 0 },
             { "cymbalResonatorDecay", "RING DECAY", " s",
               ControlType::rotary, 2 },
+            { "cymbalResonatorDecayMultiplier", "DECAY MULT", "x",
+              ControlType::rotary, 2 },
             { "cymbalResonatorLevel", "RESONATOR LEVEL", " %",
               ControlType::rotary, 1 }
         } },
@@ -432,6 +511,7 @@ namespace
             { "cymbalVelocitySensitivity", "VELOCITY RESPONSE", " %",
               ControlType::rotary, 1 },
             { "cymbalRandomness", "RANDOMNESS", " %", ControlType::rotary, 1 },
+            { "cymbalNoiseSeed", "NOISE SEED", "", ControlType::linear, 0 },
             { "cymbalDrive", "DRIVE", " dB", ControlType::rotary, 1,
               cymbalControlColour },
             { "cymbalOutput", "OUTPUT", " %", ControlType::rotary, 1,
@@ -462,9 +542,15 @@ namespace
         parameterIdsForGroups(cymbalGroups)
     };
 
-    juce::String presetFileExtension(bool currentTab)
+    juce::String presetFileExtension(bool currentTab, int tabIndex)
     {
-        return currentTab ? ".flogtab" : ".flogkit";
+        if (! currentTab)
+            return ".flogkit";
+
+        constexpr std::array<const char*, 4> extensions {
+            ".flogit", ".peckit", ".flapit", ".smashit"
+        };
+        return extensions[static_cast<size_t>(juce::jlimit(0, 3, tabIndex))];
     }
 
     juce::String presetRootTag(bool currentTab)
@@ -524,8 +610,18 @@ FlogItKitAudioProcessorEditor::FlogItKitAudioProcessorEditor(
     const auto scaleSvg = juce::String::fromUTF8(
         reinterpret_cast<const char*>(BinaryData::knob_scale_fixed_svg),
         BinaryData::knob_scale_fixed_svgSize);
+    const auto roosterImage = juce::ImageCache::getFromMemory(
+        BinaryData::rooster_solid_jpg, BinaryData::rooster_solid_jpgSize);
+    if (roosterImage.isNull())
+        juce::Logger::writeToLog("FlogItKit: failed to load rooster artwork.");
+    roosterImageComponent.setImage(roosterImage);
+    roosterImageComponent.setImagePlacement(
+        juce::RectanglePlacement::centred
+            | juce::RectanglePlacement::onlyReduceInSize);
+    roosterImageComponent.setAlpha(0.5f);
+    addAndMakeVisible(roosterImageComponent);
 
-    setSize(1100, 780);
+    setSize(1100, 706);
     tabs.setLookAndFeel(&tabLookAndFeel);
     tabs.setTabBarDepth(38);
     tabs.setColour(juce::TabbedComponent::backgroundColourId, backgroundColour);
@@ -537,11 +633,13 @@ FlogItKitAudioProcessorEditor::FlogItKitAudioProcessorEditor(
     tabs.addTab("FlogIt", kickPitchColour, new InstrumentTab(
         audioProcessor.parameters, kickGroups, knobSvg, scaleSvg), true);
     tabs.addTab("PeckIt", snareBodyColour, new InstrumentTab(
-        audioProcessor.parameters, snareGroups, knobSvg, scaleSvg), true);
+        audioProcessor.parameters, snareGroups, knobSvg, scaleSvg,
+        MidiPanelLayout::rightOfFirstPanel), true);
     tabs.addTab("FlapIt", hatNoiseColour, new InstrumentTab(
         audioProcessor.parameters, hatGroups, knobSvg, scaleSvg), true);
     tabs.addTab("SmashIt", cymbalResonatorColour, new InstrumentTab(
-        audioProcessor.parameters, cymbalGroups, knobSvg, scaleSvg), true);
+        audioProcessor.parameters, cymbalGroups, knobSvg, scaleSvg,
+        MidiPanelLayout::belowFirstTwoPanels), true);
     addAndMakeVisible(tabs);
 
     loadPresetButton.onClick = [this] { choosePreset(false, false); };
@@ -569,6 +667,23 @@ FlogItKitAudioProcessorEditor::FlogItKitAudioProcessorEditor(
     allNotesOffButton.onClick = [this] { audioProcessor.stopAllNotes(); };
     addAndMakeVisible(allNotesOffButton);
 
+    tabDefaultsButton.setColour(juce::TextButton::buttonColourId,
+                                juce::Colour(0xff7a252c));
+    tabDefaultsButton.setColour(juce::TextButton::textColourOffId, textColour);
+    tabDefaultsButton.setColour(juce::TextButton::buttonOnColourId,
+                                juce::Colour(0xff9a3038));
+    tabDefaultsButton.setColour(juce::TextButton::textColourOnId, textColour);
+    tabDefaultsButton.onClick = [this]
+    {
+        const auto tabIndex = juce::jlimit(0, 3, tabs.getCurrentTabIndex());
+        for (const auto& id : tabParameterIds[static_cast<size_t>(tabIndex)])
+        {
+            auto* parameter = audioProcessor.parameters.getParameter(id);
+            parameter->setValueNotifyingHost(parameter->getDefaultValue());
+        }
+    };
+    addAndMakeVisible(tabDefaultsButton);
+
     keyboard.setKeyColours(juce::Colour(0xff0d3545), juce::Colour(0xff102753),
                            juce::Colour(0xffffb45f), juce::Colour(0xff007f99),
                            juce::Colour(0xff23468f));
@@ -593,6 +708,21 @@ void FlogItKitAudioProcessorEditor::timerCallback()
     enforceExclusiveRespondToAllPitches();
     keyboard.setActiveNotes(audioProcessor.getActiveMidiNotes());
     keyboard.setHighlightedNotes(getHighlightedNotes());
+
+    if (audioProcessor.consumeMidiActivity())
+    {
+        roosterFlashLevel = 1.0f;
+        roosterFlashHoldTicks = 6;
+    }
+    else if (roosterFlashHoldTicks > 0)
+    {
+        --roosterFlashHoldTicks;
+    }
+    else
+    {
+        roosterFlashLevel = juce::jmax(0.0f, roosterFlashLevel - 0.05f);
+    }
+    roosterImageComponent.setAlpha(0.5f + 0.5f * roosterFlashLevel);
 }
 
 void FlogItKitAudioProcessorEditor::enforceExclusiveRespondToAllPitches()
@@ -660,14 +790,18 @@ FlogItKitAudioProcessorEditor::getHighlightedNotes() const
 
 void FlogItKitAudioProcessorEditor::choosePreset(bool save, bool currentTab)
 {
+    const auto tabIndex = juce::jlimit(0, 3, tabs.getCurrentTabIndex());
     const auto tabName = tabs.getCurrentTabName().replaceCharacter(' ', '_');
+    const auto extension = presetFileExtension(currentTab, tabIndex);
     const auto defaultName = currentTab
-        ? juce::String("FlogItKit_") + tabName + presetFileExtension(true)
-        : "FlogItKit" + presetFileExtension(false);
+        ? juce::String("FlogItKit_") + tabName + extension
+        : "FlogItKit" + extension;
     const auto title = save
         ? (currentTab ? "Save FlogItKit Tab Preset" : "Save FlogItKit Kit Preset")
         : (currentTab ? "Load FlogItKit Tab Preset" : "Load FlogItKit Kit Preset");
-    const auto wildcard = "*" + presetFileExtension(currentTab);
+    const auto wildcard = currentTab
+        ? "*" + extension + ";*.flogtab"
+        : "*" + extension;
     const auto location = juce::File::getSpecialLocation(
         juce::File::userDocumentsDirectory).getChildFile(defaultName);
     presetFileChooser = std::make_unique<juce::FileChooser>(title, location, wildcard);
@@ -679,7 +813,8 @@ void FlogItKitAudioProcessorEditor::choosePreset(bool save, bool currentTab)
         : juce::FileBrowserComponent::openMode
             | juce::FileBrowserComponent::canSelectFiles;
     presetFileChooser->launchAsync(chooserFlags,
-        [safeThis, save, currentTab](const juce::FileChooser& chooser)
+        [safeThis, save, currentTab, tabIndex, extension](
+            const juce::FileChooser& chooser)
         {
             if (safeThis == nullptr)
                 return;
@@ -691,24 +826,23 @@ void FlogItKitAudioProcessorEditor::choosePreset(bool save, bool currentTab)
             if (save)
             {
                 if (! file.getFileExtension().equalsIgnoreCase(
-                        presetFileExtension(currentTab)))
-                    file = file.withFileExtension(presetFileExtension(currentTab));
-                safeThis->savePreset(file, currentTab);
+                        extension))
+                    file = file.withFileExtension(extension);
+                safeThis->savePreset(file, currentTab, tabIndex);
             }
             else
             {
-                safeThis->loadPreset(file, currentTab);
+                safeThis->loadPreset(file, currentTab, tabIndex);
             }
         });
 }
 
 void FlogItKitAudioProcessorEditor::savePreset(
-    const juce::File& file, bool currentTab)
+    const juce::File& file, bool currentTab, int tabIndex)
 {
     auto state = audioProcessor.parameters.copyState();
     if (currentTab)
     {
-        const auto tabIndex = juce::jlimit(0, 3, tabs.getCurrentTabIndex());
         const auto& ids = tabParameterIds[static_cast<size_t>(tabIndex)];
         std::vector<juce::Identifier> propertiesToRemove;
         for (int propertyIndex = 0;
@@ -742,8 +876,19 @@ void FlogItKitAudioProcessorEditor::savePreset(
 }
 
 void FlogItKitAudioProcessorEditor::loadPreset(
-    const juce::File& file, bool currentTab)
+    const juce::File& file, bool currentTab, int tabIndex)
 {
+    if (currentTab
+        && ! file.getFileExtension().equalsIgnoreCase(
+                presetFileExtension(true, tabIndex))
+        && ! file.getFileExtension().equalsIgnoreCase(".flogtab"))
+    {
+        juce::AlertWindow::showMessageBoxAsync(
+            juce::AlertWindow::WarningIcon, "Preset Load Failed",
+            "This file is not a preset for the selected instrument tab.");
+        return;
+    }
+
     const auto xml = juce::XmlDocument::parse(file);
     if (xml == nullptr || ! xml->hasTagName(presetRootTag(currentTab)))
     {
@@ -769,7 +914,36 @@ void FlogItKitAudioProcessorEditor::loadPreset(
         return;
     }
 
-    const auto tabIndex = juce::jlimit(0, 3, tabs.getCurrentTabIndex());
+    if (file.getFileExtension().equalsIgnoreCase(".flogtab"))
+    {
+        auto sourceTabIndex = -1;
+        for (size_t index = 0; index < tabParameterIds.size(); ++index)
+        {
+            for (const auto& id : tabParameterIds[index])
+                if (loadedState.hasProperty(id))
+                {
+                    if (sourceTabIndex >= 0
+                        && sourceTabIndex != static_cast<int>(index))
+                    {
+                        sourceTabIndex = -2;
+                        break;
+                    }
+                    sourceTabIndex = static_cast<int>(index);
+                }
+            if (sourceTabIndex == -2)
+                break;
+        }
+
+        if (sourceTabIndex != tabIndex)
+        {
+            juce::AlertWindow::showMessageBoxAsync(
+                juce::AlertWindow::WarningIcon, "Preset Load Failed",
+                "This legacy tab preset belongs to a different instrument tab "
+                "or its tab could not be identified.");
+            return;
+        }
+    }
+
     for (const auto& id : tabParameterIds[static_cast<size_t>(tabIndex)])
         if (loadedState.hasProperty(id))
             audioProcessor.parameters.state.setProperty(
@@ -781,35 +955,46 @@ void FlogItKitAudioProcessorEditor::paint(juce::Graphics& graphics)
     graphics.fillAll(backgroundColour);
     graphics.setColour(textColour);
     graphics.setFont(titleTypeface != nullptr
-        ? juce::FontOptions(30.0f).withTypeface(titleTypeface)
-        : juce::FontOptions(30.0f, juce::Font::bold));
-    graphics.drawText("FLOGITKIT", 24, 10, 320, 38,
+        ? juce::FontOptions(40.0f).withTypeface(titleTypeface)
+        : juce::FontOptions(40.0f, juce::Font::bold));
+    graphics.drawText("FLOGITKIT", 24, 8, 370, 48,
                       juce::Justification::centredLeft);
     graphics.setColour(kickOutputColour);
     graphics.setFont(juce::FontOptions(13.0f));
     graphics.drawText("KICK  /  SNARE  /  OPEN + CLOSED HI-HAT  /  CYMBAL",
-                      28, 48, 620, 18, juce::Justification::centredLeft);
+                      28, 58, 380, 18, juce::Justification::centredLeft);
     graphics.setColour(panelColour);
-    graphics.fillRect(20, 68, getWidth() - 40, 1);
+    graphics.fillRect(20, 88, getWidth() - 40, 1);
 }
 
 void FlogItKitAudioProcessorEditor::resized()
 {
-    constexpr int buttonWidth = 112;
+    constexpr int buttonWidth = 160;
     constexpr int buttonGap = 8;
-    auto buttonX = getWidth() - 20 - buttonWidth;
-    allNotesOffButton.setBounds(buttonX, 18, 140, 30);
-    buttonX -= buttonGap + buttonWidth;
-    saveTabPresetButton.setBounds(buttonX, 18, buttonWidth, 30);
-    buttonX -= buttonGap + buttonWidth;
-    loadTabPresetButton.setBounds(buttonX, 18, buttonWidth, 30);
-    buttonX -= buttonGap + buttonWidth;
-    savePresetButton.setBounds(buttonX, 18, buttonWidth, 30);
-    buttonX -= buttonGap + buttonWidth;
-    loadPresetButton.setBounds(buttonX, 18, buttonWidth, 30);
+    constexpr int buttonRightMargin = 16;
+    constexpr int buttonHeight = 30;
+    constexpr int topRowY = 12;
+    constexpr int bottomRowY = 50;
+    const auto firstButtonX = getWidth() - buttonRightMargin
+        - 3 * buttonWidth - 2 * buttonGap;
+    roosterImageComponent.setBounds(423, 8, 150, 76);
+    const auto setButtonRow = [firstButtonX, buttonWidth, buttonGap, buttonHeight](
+                                  int y, juce::TextButton& first,
+                                  juce::TextButton& second,
+                                  juce::TextButton& third)
+    {
+        first.setBounds(firstButtonX, y, buttonWidth, buttonHeight);
+        second.setBounds(firstButtonX + buttonWidth + buttonGap,
+                         y, buttonWidth, buttonHeight);
+        third.setBounds(firstButtonX + 2 * (buttonWidth + buttonGap),
+                        y, buttonWidth, buttonHeight);
+    };
+    setButtonRow(topRowY, loadPresetButton, savePresetButton, allNotesOffButton);
+    setButtonRow(bottomRowY, loadTabPresetButton, saveTabPresetButton,
+                 tabDefaultsButton);
     constexpr int keyboardHeight = 52;
     constexpr int keyboardBottomMargin = 12;
     const auto keyboardY = getHeight() - keyboardHeight - keyboardBottomMargin;
-    tabs.setBounds(16, 70, getWidth() - 32, keyboardY - 70 - 8);
+    tabs.setBounds(16, 96, getWidth() - 32, keyboardY - 96 - 8);
     keyboard.setBounds(20, keyboardY, getWidth() - 40, keyboardHeight);
 }

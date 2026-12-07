@@ -39,6 +39,7 @@ public:
     void stopAllNotes() noexcept;
     void enqueueKeyboardMidiMessage(const juce::MidiMessage& message);
     std::array<bool, 128> getActiveMidiNotes() const noexcept;
+    bool consumeMidiActivity() noexcept;
 
     juce::AudioProcessorValueTreeState parameters;
 
@@ -55,6 +56,7 @@ private:
     std::atomic<bool> stopSnareRequested { false };
     std::atomic<bool> stopHatsRequested { false };
     std::atomic<bool> stopCymbalRequested { false };
+    std::atomic<bool> midiActivityRequested { false };
     juce::MidiMessageCollector keyboardMidiCollector;
     std::array<std::array<std::atomic<int>, 128>, 16> midiNoteCounts {};
 

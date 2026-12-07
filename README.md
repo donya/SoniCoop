@@ -10,7 +10,7 @@ Pre-built VST3 bundles are included for 64-bit Windows. For other platforms, you
 
 ## Use of humans and AI
 
-The code in this repo is AI-assisted. The VSTs incude LLM-generated C++ code that implements human-designs of language-independent, signal-level instruments and effects. For this type of application, I don't really care what the exact C++ ends up looking like any more than I care what the byte-level instructions look like as they pass through the processor. I only care that the result compiles, sounds right, looks right, and works in my DAW. 
+The code in this repo is heavily AI-assisted. The VSTs incude LLM-generated C++ code that implements human-designs of language-independent, signal-level instruments and effects. For this type of application, I don't really care what the exact C++ ends up looking like any more than I care what the byte-level instructions look like as they pass through the processor. I only care that the result compiles, sounds right, looks right, and works in my DAW.  
 
 The artwork in the VSTs consists of my digitally hand-drawn doodles with effects applied.
 

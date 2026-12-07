@@ -33,14 +33,18 @@ private:
     juce::TextButton loadTabPresetButton { "LOAD TAB" };
     juce::TextButton saveTabPresetButton { "SAVE TAB" };
     juce::TextButton allNotesOffButton { "ALL NOTES OFF" };
+    juce::TextButton tabDefaultsButton { "TAB DEFAULTS" };
+    juce::ImageComponent roosterImageComponent;
     NeonMidiKeyboard keyboard;
     juce::Typeface::Ptr titleTypeface;
     TabLookAndFeel tabLookAndFeel;
     std::unique_ptr<juce::FileChooser> presetFileChooser;
+    float roosterFlashLevel = 0.0f;
+    int roosterFlashHoldTicks = 0;
 
     void choosePreset(bool save, bool currentTab);
-    void savePreset(const juce::File& file, bool currentTab);
-    void loadPreset(const juce::File& file, bool currentTab);
+    void savePreset(const juce::File& file, bool currentTab, int tabIndex);
+    void loadPreset(const juce::File& file, bool currentTab, int tabIndex);
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(FlogItKitAudioProcessorEditor)
 };

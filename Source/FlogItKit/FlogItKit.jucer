@@ -12,6 +12,8 @@
           compile="0" resource="1" file="../gui_resources/knob_slider_fixed_narrow.svg"/>
     <FILE id="FlogItKitKnobScale" name="knob_scale_fixed.svg"
           compile="0" resource="1" file="../gui_resources/knob_scale_fixed.svg"/>
+    <FILE id="FlogItKitRoosterImage" name="rooster_solid.jpg"
+          compile="0" resource="1" file="Resources/rooster_solid.jpg"/>
     <GROUP id="FlogItKitSource" name="Source">
       <FILE id="FlogItKitProcCpp" name="PluginProcessor.cpp" compile="1" resource="0"
             file="Source/PluginProcessor.cpp"/>

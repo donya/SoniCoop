@@ -47,7 +47,7 @@ FlogItKitAudioProcessor::createParameterLayout()
     addFloat("kickDecay", "Kick Decay",
         juce::NormalisableRange<float>(0.05f, 3.5f, 0.01f, 0.5f), 0.6f);
     addFloat("kickClickAmount", "Kick Click Amount",
-        juce::NormalisableRange<float>(0.0f, 100.0f, 0.1f), 20.0f);
+        juce::NormalisableRange<float>(0.0f, 100.0f, 0.1f), 16.5f);
     addFloat("kickClickTone", "Kick Click Tone",
         juce::NormalisableRange<float>(500.0f, 12000.0f, 1.0f, 0.35f), 6000.0f);
     addFloat("kickClickDecay", "Kick Click Decay",
@@ -127,21 +127,24 @@ FlogItKitAudioProcessor::createParameterLayout()
 
     addInt("cymbalResonatorCount", "Cymbal Resonator Count", 8, 64, 40);
     addFloat("cymbalFrequencyLow", "Cymbal Resonator Low",
-        juce::NormalisableRange<float>(100.0f, 6000.0f, 1.0f, 0.4f), 300.0f);
+        juce::NormalisableRange<float>(100.0f, 6000.0f, 1.0f, 0.4f), 1575.0f);
     addFloat("cymbalFrequencyHigh", "Cymbal Resonator High",
-        juce::NormalisableRange<float>(2000.0f, 20000.0f, 1.0f, 0.4f), 18000.0f);
+        juce::NormalisableRange<float>(2000.0f, 20000.0f, 1.0f, 0.4f), 3666.0f);
     addFloat("cymbalResonatorDecay", "Cymbal Resonator Decay",
-        juce::NormalisableRange<float>(0.2f, 12.0f, 0.01f, 0.5f), 4.0f);
+        juce::NormalisableRange<float>(0.2f, 12.0f, 0.01f, 0.5f), 0.25f);
+    addFloat("cymbalResonatorDecayMultiplier",
+        "Cymbal Resonator Decay Multiplier",
+        juce::NormalisableRange<float>(0.1f, 4.0f, 0.01f, 0.5f), 0.28f);
     addFloat("cymbalResonatorLevel", "Cymbal Resonator Level",
-        juce::NormalisableRange<float>(0.0f, 100.0f, 0.1f), 100.0f);
+        juce::NormalisableRange<float>(0.0f, 100.0f, 0.1f), 6.0f);
     addFloat("cymbalBuildTime", "Cymbal Brightness Build",
         juce::NormalisableRange<float>(0.0f, 1000.0f, 0.1f, 0.5f), 120.0f);
     addFloat("cymbalNoiseDecay", "Cymbal Noise Decay",
         juce::NormalisableRange<float>(0.2f, 12.0f, 0.01f, 0.5f), 3.2f);
     addFloat("cymbalOverallDecay", "Cymbal Overall Decay",
-        juce::NormalisableRange<float>(0.1f, 20.0f, 0.01f, 0.5f), 4.0f);
+        juce::NormalisableRange<float>(0.1f, 20.0f, 0.01f, 0.5f), 3.51f);
     addFloat("cymbalDecayShape", "Cymbal Decay Shape",
-        juce::NormalisableRange<float>(0.0f, 100.0f, 0.1f), 65.0f);
+        juce::NormalisableRange<float>(0.0f, 100.0f, 0.1f), 33.8f);
     addFloat("cymbalLowPassStart", "Cymbal LP Start",
         juce::NormalisableRange<float>(500.0f, 10000.0f, 1.0f, 0.4f), 2000.0f);
     addFloat("cymbalLowPassPeak", "Cymbal LP Peak",
@@ -149,17 +152,18 @@ FlogItKitAudioProcessor::createParameterLayout()
     addFloat("cymbalLowPassEnd", "Cymbal LP End",
         juce::NormalisableRange<float>(500.0f, 18000.0f, 1.0f, 0.4f), 3500.0f);
     addFloat("cymbalShimmer", "Cymbal Shimmer",
-        juce::NormalisableRange<float>(0.0f, 100.0f, 0.1f), 20.0f);
+        juce::NormalisableRange<float>(0.0f, 100.0f, 0.1f), 100.0f);
     addFloat("cymbalImpact", "Cymbal Stick Impact",
-        juce::NormalisableRange<float>(0.0f, 100.0f, 0.1f), 60.0f);
+        juce::NormalisableRange<float>(0.0f, 100.0f, 0.1f), 42.0f);
     addFloat("cymbalVelocitySensitivity", "Cymbal Velocity Response",
         juce::NormalisableRange<float>(0.0f, 100.0f, 0.1f), 100.0f);
     addFloat("cymbalRandomness", "Cymbal Randomness",
-        juce::NormalisableRange<float>(0.0f, 100.0f, 0.1f), 100.0f);
+        juce::NormalisableRange<float>(0.0f, 100.0f, 0.1f), 0.0f);
+    addInt("cymbalNoiseSeed", "Cymbal Noise Seed", 0, 65535, 47851);
     addFloat("cymbalDrive", "Cymbal Drive",
-        juce::NormalisableRange<float>(0.0f, 18.0f, 0.1f), 2.0f);
+        juce::NormalisableRange<float>(0.0f, 18.0f, 0.1f), 4.6f);
     addFloat("cymbalOutput", "Cymbal Output",
-        juce::NormalisableRange<float>(0.0f, 100.0f, 0.1f), 80.0f);
+        juce::NormalisableRange<float>(0.0f, 100.0f, 0.1f), 98.0f);
     addInt("cymbalTriggerPitch", "Cymbal MIDI Trigger Pitch", 0, 127, 49);
     addBool("cymbalRespondToAllPitches", "Cymbal Respond to All Pitches", false);
     addInt("cymbalHomePitch", "Cymbal Home Pitch", 0, 127, 49);
@@ -222,6 +226,9 @@ void FlogItKitAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer,
     for (const auto metadata : midiMessages)
     {
         const auto& message = metadata.getMessage();
+        if (message.isNoteOn() && message.getFloatVelocity() > 0.0f)
+            midiActivityRequested.store(true, std::memory_order_release);
+
         const auto channelIndex = message.getChannel() - 1;
         if (channelIndex < 0 || channelIndex >= static_cast<int>(midiNoteCounts.size()))
             continue;
@@ -383,6 +390,8 @@ void FlogItKitAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer,
         parameters.getRawParameterValue("cymbalFrequencyHigh")->load();
     cymbal.resonatorDecaySeconds =
         parameters.getRawParameterValue("cymbalResonatorDecay")->load();
+    cymbal.resonatorDecayMultiplier =
+        parameters.getRawParameterValue("cymbalResonatorDecayMultiplier")->load();
     cymbal.resonatorLevelPercent =
         parameters.getRawParameterValue("cymbalResonatorLevel")->load();
     cymbal.buildTimeMs = parameters.getRawParameterValue("cymbalBuildTime")->load();
@@ -404,6 +413,8 @@ void FlogItKitAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer,
         parameters.getRawParameterValue("cymbalVelocitySensitivity")->load();
     cymbal.randomnessPercent =
         parameters.getRawParameterValue("cymbalRandomness")->load();
+    cymbal.noiseSeed = static_cast<int>(
+        parameters.getRawParameterValue("cymbalNoiseSeed")->load());
     cymbal.driveDb = parameters.getRawParameterValue("cymbalDrive")->load();
     cymbal.outputPercent = parameters.getRawParameterValue("cymbalOutput")->load();
     cymbal.triggerPitch = static_cast<int>(
@@ -495,6 +506,11 @@ void FlogItKitAudioProcessor::stopAllNotes() noexcept
     stopSnareRequested.store(true, std::memory_order_release);
     stopHatsRequested.store(true, std::memory_order_release);
     stopCymbalRequested.store(true, std::memory_order_release);
+}
+
+bool FlogItKitAudioProcessor::consumeMidiActivity() noexcept
+{
+    return midiActivityRequested.exchange(false, std::memory_order_acq_rel);
 }
 
 void FlogItKitAudioProcessor::enqueueKeyboardMidiMessage(
